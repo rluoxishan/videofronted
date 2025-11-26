@@ -151,7 +151,7 @@
 import { ref, onMounted } from 'vue';
 // 核心修复1：用 // @ts-ignore 忽略 setting.js 的类型警告
 // @ts-ignore
-import { getSettings, saveSettings } from '@/api/setting';
+import { getSettings, saveSettings } from '../api/setting';
 // 核心修复2：使用仅类型导入（import type），适配 verbatimModuleSyntax 配置
 import type { SystemSetting} from '../types/index';
 

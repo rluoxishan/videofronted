@@ -9,14 +9,10 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 plugins: [vue(), tsconfigPaths()]
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    vue(),
-    vueJsx(),
-    vueDevTools(),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    },
-  },
+  plugins: [vue()],
+  server: {
+    host: '0.0.0.0',
+    allowedHosts: 'all', // 允许所有主机（测试环境一键解决，无域名/端口限制）
+    strictPort: false
+  }
 })

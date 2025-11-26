@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { useUserStore } from '@/store/user'; // 后续创建
+import { useUserStore } from '../store/user'; // 后续创建
 
 // 创建Axios实例
 const service = axios.create({

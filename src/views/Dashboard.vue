@@ -118,7 +118,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import Chart from 'chart.js/auto';
 // 核心修复2：用 // @ts-ignore 直接忽略 JS 模块的类型警告（最简单有效）
 // @ts-ignore
-import { getDashboardData } from '@/api/dashboard';
+import { getDashboardData } from '../api/dashboard';
 
 // 定义数据类型（与后端返回一致）
 interface DashboardData {
