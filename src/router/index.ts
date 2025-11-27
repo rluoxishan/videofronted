@@ -27,7 +27,6 @@ const routes = [
   { path: 'dashboard', name: 'Dashboard', component: Dashboard },
   { path: 'user-management', name: 'UserManagement', component: UserManagement },
    { path: 'content-management', name: 'ContentManagement', component: ContentManagement },
-    { path: 'settings', name: 'Settings', component: Settings },
     { path: 'profile', name: 'Profile', component: Profile },
     // 在children数组中添加
 

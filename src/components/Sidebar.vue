@@ -48,7 +48,6 @@ const menuList = ref([
   { path: '/dashboard', name: '数据概览', icon: 'fa-tachometer' },
   { path: '/user-management', name: '用户管理', icon: 'fa-user' },
   { path: '/content-management', name: '内容管理', icon: 'fa-file-text' },
-  { path: '/settings', name: '系统设置', icon: 'fa-cog' },
   { path: '/profile', name: '个人中心', icon: 'fa-user-circle' }
 ]);
 </script>
