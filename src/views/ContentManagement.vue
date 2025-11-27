@@ -268,7 +268,7 @@
             v-for="p in pages"
             :key="p"
             class="w-9 h-9 flex items-center justify-center rounded border border-light-2 text-dark hover:border-primary hover:text-primary transition"
-            :class="{ 'bg-primary text-white': p === currentPage }"
+            :class="{ 'bg-primary text': p === currentPage }"
             @click="goPage(p)"
           >
             {{ p }}
@@ -427,6 +427,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+// 手动引入 Element Plus 样式（解决样式缺失问题）
+import 'element-plus/dist/index.css';
 
 /* ---------------- 补充接口定义 ---------------- */
 // 作者信息接口
@@ -637,7 +639,13 @@ const fetchList = () => {
 const handleFilter = () => {
   currentPage.value = 1;
   fetchList();
-  ElMessage.success('筛选条件已应用');
+  // 自定义提示样式，避免 Element 默认样式冲突
+  ElMessage({
+    message: '筛选条件已应用',
+    type: 'success',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 // 重置筛选条件
@@ -653,6 +661,12 @@ const resetFilter = () => {
   workCount.value = { min: 0, max: 0 };
   currentPage.value = 1;
   fetchList();
+  ElMessage({
+    message: '筛选条件已重置',
+    type: 'info',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 // 分页跳转
@@ -669,24 +683,53 @@ const viewDetail = (content: ContentItem) => {
 
 // 编辑作品
 const openEditDialog = (content: ContentItem) => {
-  ElMessage.info(`编辑作品: ${content.title}`);
+  ElMessage({
+    message: `编辑作品: ${content.title}`,
+    type: 'info',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 // 删除作品
 const deleteContent = (content: ContentItem) => {
-  ElMessageBox.confirm(`确定删除作品 ${content.title}？`, '提示', { type: 'warning' })
-    .then(() => {
-      // 模拟删除
-      contentList.value = contentList.value.filter(item => item.id !== content.id);
-      total.value -= 1;
-      ElMessage.success('作品已删除');
-    })
-    .catch(() => ElMessage.info('已取消删除'));
+  ElMessageBox.confirm(
+    `确定删除作品 ${content.title}？`,
+    '提示',
+    {
+      type: 'warning',
+      customClass: 'custom-el-message-box',
+      confirmButtonText: '确认',
+      cancelButtonText: '取消'
+    }
+  ).then(() => {
+    // 模拟删除
+    contentList.value = contentList.value.filter(item => item.id !== content.id);
+    total.value -= 1;
+    ElMessage({
+      message: '作品已删除',
+      type: 'success',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
+  }).catch(() => {
+    ElMessage({
+      message: '已取消删除',
+      type: 'info',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
+  });
 };
 
-// 新增作品
+// 新增作品（预留）
 const openAddDialog = () => {
-  ElMessage.info('打开新增作品弹窗');
+  ElMessage({
+    message: '打开新增作品弹窗',
+    type: 'info',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 // 处理状态变更
@@ -705,18 +748,38 @@ const handleStatusChange = (content: ContentItem, newStatus: string) => {
   ElMessageBox.confirm(
     `确定将作品「${content.title}」设为${statusText[newStatus as keyof typeof statusText]}？`,
     '提示',
-    { type: 'warning' }
+    {
+      type: 'warning',
+      customClass: 'custom-el-message-box',
+      confirmButtonText: '确认',
+      cancelButtonText: '取消'
+    }
   ).then(() => {
     // 模拟状态变更
     content.status = newStatus as 'auditing' | 'normal' | 'rejected';
-    ElMessage.success(`作品已设为${statusText[newStatus as keyof typeof statusText]}`);
+    ElMessage({
+      message: `作品已设为${statusText[newStatus as keyof typeof statusText]}`,
+      type: 'success',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
     
     // 模拟发送通知给用户
     if (newStatus === 'normal') {
-      ElMessage.info(`用户${content.author.name}已收到作品发布通知`);
+      ElMessage({
+        message: `用户${content.author.name}已收到作品发布通知`,
+        type: 'info',
+        customClass: 'custom-el-message',
+        duration: 2000
+      });
     }
   }).catch(() => {
-    ElMessage.info('已取消操作');
+    ElMessage({
+      message: '已取消操作',
+      type: 'info',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
   });
 };
 
@@ -729,7 +792,12 @@ const confirmReject = () => {
     驳回原因：${rejectReasonText[rejectReason.value.type as keyof typeof rejectReasonText]}
     备注：${rejectReason.value.remark || '无'}`,
     '确认驳回',
-    { type: 'warning' }
+    {
+      type: 'warning',
+      customClass: 'custom-el-message-box',
+      confirmButtonText: '确认',
+      cancelButtonText: '取消'
+    }
   ).then(() => {
     // 模拟驳回操作
     if (currentContent.value) {
@@ -739,14 +807,24 @@ const confirmReject = () => {
     
     // 模拟发送驳回通知给用户
     if (currentContent.value) {
-      ElMessage.success(`作品已驳回，用户${currentContent.value.author.name}已收到驳回通知：
-      原因：${rejectReasonText[rejectReason.value.type as keyof typeof rejectReasonText]}
-      备注：${rejectReason.value.remark || '无'}`);
+      ElMessage({
+        message: `作品已驳回，用户${currentContent.value.author.name}已收到驳回通知：
+        原因：${rejectReasonText[rejectReason.value.type as keyof typeof rejectReasonText]}
+        备注：${rejectReason.value.remark || '无'}`,
+        type: 'success',
+        customClass: 'custom-el-message',
+        duration: 3000
+      });
     }
     
     rejectReason.value = { type: '', remark: '' };
   }).catch(() => {
-    ElMessage.info('已取消驳回');
+    ElMessage({
+      message: '已取消驳回',
+      type: 'info',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
   });
 };
 
@@ -778,6 +856,31 @@ onMounted(() => fetchList());
 }
 .table-hover-row:hover {
   background-color: var(--light-1);
+}
+
+/* ---- 修复 Element Plus 提示样式冲突 ---- */
+:deep(.custom-el-message) {
+  min-width: 280px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+}
+:deep(.custom-el-message .el-message__icon) {
+  font-size: 16px !important;
+  margin-right: 8px;
+}
+:deep(.custom-el-message .el-message__content) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+:deep(.custom-el-message-box) {
+  --el-message-box-width: 420px;
+  --el-message-box-border-radius: 6px;
+}
+:deep(.custom-el-message-box .el-message-box__content) {
+  font-size: 14px;
+}
+:deep(.el-icon) {
+  font-size: 1em !important;
 }
 
 /* ---- 页面容器 ---- */
@@ -975,7 +1078,7 @@ onMounted(() => fetchList());
   background-color: var(--primary);
 }
 .text-white {
-  color: white;
+  color: rgb(255, 1, 1);
 }
 .hover\:bg-secondary:hover {
   background-color: var(--secondary);

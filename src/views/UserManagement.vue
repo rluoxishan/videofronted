@@ -1,195 +1,189 @@
 <template>
   <section id="user-management" class="fade-in">
-    <!-- 顶部标题 -->
-    <div class="page-header mb-6">
-      <h2 class="page-title">用户管理</h2>
-      <p class="page-desc">查询、管理系统所有用户信息</p>
+    <!-- 顶部标题 - 统一作品管理页面风格 -->
+    <div class="mb-6">
+      <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark">用户管理</h2>
+      <p class="text-dark-2 mt-1">查询、管理系统所有用户信息</p>
     </div>
 
-    <!-- 搜索和筛选 -->
-    <div class="filter-card card-shadow mb-6">
-      <div class="filter-container">
+    <!-- 搜索和筛选 - 统一卡片样式 -->
+    <div class="bg-white rounded-lg p-4 mb-6 card-shadow">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <!-- 筛选条件区域 - 优化布局 -->
-        <div class="filter-fields">
-          <!-- 第一行：三个个条件 -->
-          <div class="filter-row">
-            <div class="filter-item">
-              <div class="relative">
-                <input
-                  type="text"
-                  placeholder="搜索昵称"
-                  class="form-control search-input"
-                  v-model="filters.nickname"
-                />
-                <i class="fa fa-search input-icon"></i>
-              </div>
-            </div>
+        <div class="flex flex-col sm:flex-row gap-4 flex-wrap">
+          <!-- 第一行：三个条件 -->
+          <div class="relative filter-item">
+            <input
+              type="text"
+              placeholder="搜索昵称"
+              class="pl-10 pr-4 py-2 border border-light-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary w-full sm:w-64"
+              v-model="filters.nickname"
+            />
+            <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-2"></i>
+          </div>
 
-            <div class="filter-item">
-              <select
-                v-model="filters.gender"
-                class="form-control select-control"
-              >
-                <option value="">所有性别</option>
-                <option value="male">男</option>
-                <option value="female">女</option>
-                <option value="unknown">未知</option>
-              </select>
-            </div>
+          <div class="filter-item">
+            <select
+              v-model="filters.gender"
+              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
+            >
+              <option value="">所有性别</option>
+              <option value="male">男</option>
+              <option value="female">女</option>
+              <option value="unknown">未知</option>
+            </select>
+          </div>
 
-            <div class="filter-item">
-              <select
-                v-model="filters.status"
-                class="form-control select-control"
-              >
-                <option value="">所有状态</option>
-                <option value="active">正常</option>
-                <option value="banned">禁用</option>
-              </select>
-            </div>
+          <div class="filter-item">
+            <select
+              v-model="filters.status"
+              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
+            >
+              <option value="">所有状态</option>
+              <option value="active">正常</option>
+              <option value="banned">禁用</option>
+            </select>
           </div>
 
           <!-- 第二行：3个条件 -->
-          <div class="filter-row">
-            <div class="filter-item">
-              <select
-                v-model="filters.role"
-                class="form-control select-control"
-              >
-                <option value="">所有角色</option>
-                <option value="admin">管理员</option>
-                <option value="user">普通用户</option>
-              </select>
-            </div>
+          <div class="filter-item">
+            <select
+              v-model="filters.role"
+              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
+            >
+              <option value="">所有角色</option>
+              <option value="admin">管理员</option>
+              <option value="user">普通用户</option>
+            </select>
+          </div>
 
-            <div class="filter-item">
-              <select
-                v-model="filters.fansRange"
-                class="form-control select-control"
-              >
-                <option value="">所有粉丝数</option>
-                <option value="0-100">粉丝数：0-100</option>
-                <option value="101-500">粉丝数：101-500</option>
-                <option value="501-1000">粉丝数：501-1000</option>
-                <option value="1001+">粉丝数：1001+</option>
-              </select>
-            </div>
+          <div class="filter-item">
+            <select
+              v-model="filters.fansRange"
+              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
+            >
+              <option value="">所有粉丝数</option>
+              <option value="0-100">粉丝数：0-100</option>
+              <option value="101-500">粉丝数：101-500</option>
+              <option value="501-1000">粉丝数：501-1000</option>
+              <option value="1001+">粉丝数：1001+</option>
+            </select>
+          </div>
 
-            <div class="filter-item">
-              <select
-                v-model="filters.worksRange"
-                class="form-control select-control"
-              >
-                <option value="">所有作品数</option>
-                <option value="0-10">作品数：0-10</option>
-                <option value="11-50">作品数：11-50</option>
-                <option value="51+">作品数：51+</option>
-              </select>
-            </div>
+          <div class="filter-item">
+            <select
+              v-model="filters.worksRange"
+              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
+            >
+              <option value="">所有作品数</option>
+              <option value="0-10">作品数：0-10</option>
+              <option value="11-50">作品数：11-50</option>
+              <option value="51+">作品数：51+</option>
+            </select>
           </div>
         </div>
 
-        <div class="filter-actions">
+        <div class="flex gap-3">
           <button
-            class="btn btn-outline"
+            class="px-4 py-2 border border-light-2 rounded-lg text-dark-2 hover:bg-light-1 btn-transition"
             @click="handleFilter"
           >
             <i class="fa fa-filter mr-1"></i> 筛选
           </button>
           <button
-            class="btn btn-outline"
+            class="px-4 py-2 border border-light-2 rounded-lg text-dark-2 hover:bg-light-1 btn-transition"
             @click="resetFilter"
           >
             <i class="fa fa-refresh mr-1"></i> 重置
           </button>
-         </div>
+        </div>
       </div>
     </div>
 
-    <!-- 用户列表 -->
-    <div class="data-card card-shadow">
-      <div class="table-container">
-        <table class="data-table">
+    <!-- 用户列表 - 统一作品管理页面表格样式 -->
+    <div class="bg-white rounded-lg card-shadow overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full">
           <thead>
-            <tr class="table-header">
-              <th class="table-header-cell w-12">
-                <input type="checkbox" class="checkbox-primary" />
+            <tr class="bg-light-1">
+              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider w-12">
+                <input type="checkbox" class="rounded text-primary focus:ring-primary" />
               </th>
-              <th class="table-header-cell">用户信息</th>
-              <th class="table-header-cell">基本资料</th>
-              <th class="table-header-cell">数据统计</th>
-              <th class="table-header-cell">账号状态</th>
-              <th class="table-header-cell">操作</th>
+              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">用户信息</th>
+              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">基本资料</th>
+              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">数据统计</th>
+              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">账号状态</th>
+              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">操作</th>
             </tr>
           </thead>
 
-          <tbody class="table-body">
+          <tbody class="divide-y divide-light-2">
             <tr
               v-for="u in userList"
               :key="u.id"
-              class="table-row"
+              class="table-hover-row transition-colors"
             >
-              <td class="table-cell">
-                <input type="checkbox" class="checkbox-primary" />
+              <td class="py-3 px-4">
+                <input type="checkbox" class="rounded text-primary focus:ring-primary" />
               </td>
-              <td class="table-cell">
-                <div class="user-info">
-                  <img :src="u.avatar || defaultAvatar" alt="avatar" class="user-avatar" />
-                  <div class="user-meta">
-                    <p class="user-name">{{ u.nickname }}</p>
-                    <p class="user-id">#{{ u.id }}</p>
+              <td class="py-3 px-4">
+                <div class="flex items-center">
+                  <img :src="u.avatar || defaultAvatar" alt="avatar" class="w-10 h-10 rounded mr-3 object-cover" />
+                  <div>
+                    <p class="font-medium text-dark">{{ u.nickname }}</p>
+                    <p class="text-xs text-dark-2">#{{ u.id }}</p>
                   </div>
                 </div>
               </td>
-              <td class="table-cell">
+              <td class="py-3 px-4 text-sm">
                 <p>电话: {{ u.phone || '-' }}</p>
                 <p>性别: {{ genderText[u.gender || 'unknown'] }}</p>
                 <p>注册时间: {{ formatDate(u.createTime) }}</p>
               </td>
-              <td class="table-cell">
+              <td class="py-3 px-4 text-sm text-dark-2">
                 <p>粉丝数: {{ u.fansCount }}</p>
                 <p>作品数: {{ u.worksCount }}</p>
                 <p>活跃时间: {{ u.lastActiveTime ? formatDate(u.lastActiveTime) : '从未活跃' }}</p>
               </td>
-              <td class="table-cell">
+              <td class="py-3 px-4">
                 <span
-                  class="status-badge"
+                  class="px-2 py-1 text-xs rounded-full"
                   :class="statusBadge[u.status]"
                 >
                   {{ statusText[u.status] }}
                 </span>
-                <p class="user-role">{{ roleText[u.role] }}</p>
+                <p class="text-xs text-dark-2 mt-1">{{ roleText[u.role] }}</p>
               </td>
-              <td class="table-cell">
-                <div class="action-buttons">
+              <td class="py-3 px-4">
+                <div class="flex space-x-2">
                   <button
-                    class="action-btn view-btn"
+                    class="text-primary hover:text-secondary btn-transition"
                     title="查看详情"
                     @click="viewDetail(u)"
                   >
                     <i class="fa fa-eye"></i>
                   </button>
                   <button
-                    class="action-btn edit-btn"
+                    class="text-warning hover:text-warning/80 btn-transition"
                     title="编辑用户"
                     @click="openEditDialog(u)"
                   >
                     <i class="fa fa-pencil"></i>
                   </button>
                   <button
-                    class="action-btn delete-btn"
+                    class="text-danger hover:text-danger/80 btn-transition"
                     title="删除用户"
                     @click="deleteUser(u)"
                   >
                     <i class="fa fa-trash"></i>
                   </button>
                   <button
-                    :class="['action-btn', u.status === 'banned' ? 'enable-btn' : 'disable-btn']"
+                    :class="['btn-transition', u.status === 'banned' ? 'text-success hover:text-success/80' : 'text-warning hover:text-warning/80']"
                     title="更改状态"
                     @click="toggleStatus(u)"
                   >
                     <i :class="u.status === 'banned' ? 'fa fa-check-circle' : 'fa fa-ban'"></i>
-                    <span class="ml-1">{{ u.status === 'banned' ? '启用' : '禁用' }}</span>
+                    <span class="ml-1 text-xs">{{ u.status === 'banned' ? '启用' : '禁用' }}</span>
                   </button>
                 </div>
               </td>
@@ -198,12 +192,12 @@
         </table>
       </div>
 
-      <!-- 分页 -->
-      <div class="pagination-container">
-        <div class="pagination-info">显示 1 到 {{ userList.length }} 条，共 {{ total }} 条</div>
-        <div class="pagination-controls">
+      <!-- 分页 - 统一作品管理页面分页样式 -->
+      <div class="px-6 py-4 border-t border-light-2 flex items-center justify-between">
+        <div class="text-sm text-dark-2">显示 1 到 {{ userList.length }} 条，共 {{ total }} 条</div>
+        <div class="flex space-x-1">
           <button
-            class="pagination-btn"
+            class="w-9 h-9 flex items-center justify-center rounded border border-light-2 text-dark hover:border-primary hover:text-primary transition"
             :disabled="currentPage === 1"
             @click="goPage(currentPage - 1)"
           >
@@ -212,14 +206,14 @@
           <button
             v-for="p in pages"
             :key="p"
-            class="pagination-btn"
-            :class="{ 'pagination-btn-active': p === currentPage }"
+            class="w-9 h-9 flex items-center justify-center rounded border border-light-2 text-dark hover:border-primary hover:text-primary transition"
+            :class="{ 'bg-primary text-white': p === currentPage }"
             @click="goPage(p)"
           >
             {{ p }}
           </button>
           <button
-            class="pagination-btn"
+            class="w-9 h-9 flex items-center justify-center rounded border border-light-2 text-dark hover:border-primary hover:text-primary transition"
             :disabled="currentPage === pages.length"
             @click="goPage(currentPage + 1)"
           >
@@ -232,9 +226,10 @@
 </template>
 
 <script setup lang="ts">
-// 脚本部分保持不变
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+// 1. 手动引入 Element Plus 完整样式，解决图标样式缺失
+import 'element-plus/dist/index.css';
 
 /* ---------------- 用户类型定义 ---------------- */
 interface UserItem {
@@ -264,11 +259,12 @@ interface FilterParams {
   worksRange: '' | '0-10' | '11-50' | '51+';
 }
 
-/* ---------------- 常量定义 ---------------- */
+/* ---------------- 常量定义 - 统一色彩体系 ---------------- */
 const defaultAvatar = 'https://via.placeholder.com/120/cccccc/666666?text=头像';
 const statusText = { active: '正常', normal: '普通', inactive: '不活跃', banned: '禁用' };
 const roleText = { admin: '管理员', editor: '编辑', user: '普通用户', guest: '访客' };
 const genderText = { male: '男', female: '女', unknown: '未知' };
+// 2. 统一状态徽章样式（与作品管理页面一致）
 const statusBadge = {
   active: 'bg-success/10 text-success',
   normal: 'bg-warning/10 text-warning',
@@ -393,9 +389,16 @@ const fetchList = () => {
   }
 };
 
+// 3. 统一提示样式 - 添加自定义类名
 const handleFilter = () => {
   currentPage.value = 1;
   applyFilters();
+  ElMessage({
+    message: '筛选条件已应用',
+    type: 'success',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 const resetFilter = () => {
@@ -409,6 +412,12 @@ const resetFilter = () => {
   };
   currentPage.value = 1;
   applyFilters();
+  ElMessage({
+    message: '筛选条件已重置',
+    type: 'info',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 const goPage = (p: number) => {
@@ -417,44 +426,96 @@ const goPage = (p: number) => {
 };
 
 const viewDetail = (u: UserItem) => {
-  ElMessage.info(`查看 ${u.nickname} 的详情`);
+  ElMessage({
+    message: `查看 ${u.nickname} 的详情`,
+    type: 'info',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 const openEditDialog = (u: UserItem) => {
-  ElMessage.info(`编辑 ${u.nickname}`);
+  ElMessage({
+    message: `编辑 ${u.nickname}`,
+    type: 'info',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
+// 4. 统一删除提示框样式
 const deleteUser = (u: UserItem) => {
-  ElMessageBox.confirm(`确定删除用户 ${u.nickname}？`, '提示', { type: 'warning' })
-    .then(() => {
-      allUsers.value = allUsers.value.filter(user => user.id !== u.id);
-      applyFilters();
-      ElMessage.success('已删除');
-    })
-    .catch(() => ElMessage.info('已取消'));
+  ElMessageBox.confirm(
+    `确定删除用户 ${u.nickname}？`,
+    '提示',
+    {
+      type: 'warning',
+      customClass: 'custom-el-message-box',
+      confirmButtonText: '确认',
+      cancelButtonText: '取消'
+    }
+  ).then(() => {
+    allUsers.value = allUsers.value.filter(user => user.id !== u.id);
+    applyFilters();
+    ElMessage({
+      message: '已删除',
+      type: 'success',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
+  }).catch(() => {
+    ElMessage({
+      message: '已取消',
+      type: 'info',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
+  });
 };
 
-// 切换用户状态（禁用/启用）
+// 切换用户状态（禁用/启用）- 统一提示样式
 const toggleStatus = (u: UserItem) => {
   const newStatus = u.status === 'banned' ? 'active' : 'banned';
   const actionText = newStatus === 'active' ? '启用' : '禁用';
   
-  ElMessageBox.confirm(`确定要${actionText}用户 ${u.nickname} 吗？`, '提示', { 
-    type: 'warning' 
-  })
-    .then(() => {
-      const user = allUsers.value.find(user => user.id === u.id);
-      if (user) {
-        user.status = newStatus;
-      }
-      applyFilters();
-      ElMessage.success(`已${actionText}用户`);
-    })
-    .catch(() => ElMessage.info('已取消操作'));
+  ElMessageBox.confirm(
+    `确定要${actionText}用户 ${u.nickname} 吗？`,
+    '提示',
+    {
+      type: 'warning',
+      customClass: 'custom-el-message-box',
+      confirmButtonText: '确认',
+      cancelButtonText: '取消'
+    }
+  ).then(() => {
+    const user = allUsers.value.find(user => user.id === u.id);
+    if (user) {
+      user.status = newStatus;
+    }
+    applyFilters();
+    ElMessage({
+      message: `已${actionText}用户`,
+      type: 'success',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
+  }).catch(() => {
+    ElMessage({
+      message: '已取消操作',
+      type: 'info',
+      customClass: 'custom-el-message',
+      duration: 2000
+    });
+  });
 };
 
 const openAddDialog = () => {
-  ElMessage.info('打开新增弹窗');
+  ElMessage({
+    message: '打开新增弹窗',
+    type: 'info',
+    customClass: 'custom-el-message',
+    duration: 2000
+  });
 };
 
 // 页面挂载时加载数据
@@ -462,446 +523,361 @@ onMounted(() => fetchList());
 </script>
 
 <style scoped>
-/* 变量定义 - 增强色彩层次感 */
+/* ---- 统一变量 - 与作品管理页面完全一致 ---- */
 :root {
   --primary: #165dff;
-  --primary-light: #e8f3ff;
   --secondary: #1565c0;
   --success: #00b42a;
-  --success-light: #e8fff3;
   --warning: #ff9800;
-  --warning-light: #fff8e8;
   --danger: #f53f3f;
-  --danger-light: #ffe8e8;
-  
-  /* 增强背景层次感 */
-  --bg-level-1: #f9fafb; /* 最外层背景 */
-  --bg-level-2: #ffffff; /* 卡片背景 */
-  --bg-level-3: #f2f3f5; /* 表格头部/分页背景 */
-  --bg-level-4: #f7f8fa; /* 悬停/次要区域 */
-  
+  --info: #8c939d;
+  --bg: #f5f7fa;
+  --card: #ffffff;
   --text: #1d2129;
   --text-2: #4e5969;
-  --text-3: #86909c;
-  --light-1: #f7f8fa;
+  --light-1: #f2f3f5;
   --light-2: #e5e6eb;
-  --light-3: #c9cdD4;
-  --border: #dcdfe6;
-  --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  --shadow-hover: 0 6px 16px rgba(0, 0, 0, 0.08);
-  --radius: 6px;
-  --transition: all 0.2s ease-in-out;
+  --border: #e5e6eb;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
-/* 通用样式 */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* ---- 通用样式 - 统一作品管理页面 ---- */
+.btn-transition {
+  transition: all 0.2s ease-in-out;
+}
+.table-hover-row:hover {
+  background-color: var(--light-1);
 }
 
+/* ---- 修复 Element Plus 提示样式冲突 - 核心解决巨大感叹号 ---- */
+:deep(.custom-el-message) {
+  min-width: 280px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+}
+:deep(.custom-el-message .el-message__icon) {
+  font-size: 16px !important; /* 强制重置图标大小 */
+  margin-right: 8px;
+}
+:deep(.custom-el-message .el-message__content) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+:deep(.custom-el-message-box) {
+  --el-message-box-width: 420px;
+  --el-message-box-border-radius: 6px;
+}
+:deep(.custom-el-message-box .el-message-box__content) {
+  font-size: 14px;
+}
+:deep(.el-icon) {
+  font-size: 1em !important; /* 统一所有 Element 图标大小 */
+}
+
+/* ---- 页面容器 - 统一作品管理页面 ---- */
 #user-management {
   padding: 24px;
-  background: var(--bg-level-1); /* 最外层背景 */
+  background: var(--bg);
   min-height: calc(100vh - 60px);
 }
 
-/* 页面标题 */
-.page-header {
-  margin-bottom: 24px;
-  padding: 16px 20px;
-  background-color: var(--bg-level-2); /* 卡片级背景 */
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+/* ---- 标题样式 - 核心修复：改用语义化类名，彻底避免特殊字符错误 ---- */
+.title-size {
+  font-size: clamp(1.5rem, 3vw, 2rem); /* 直接写在类名里，无需转义 */
 }
-
-.page-title {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 600;
+.font-bold {
+  font-weight: 700;
+}
+.text-dark {
   color: var(--text);
-  margin-bottom: 6px;
-  position: relative;
-  display: inline-block;
 }
-
-.page-title::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -13px;
-  width: 40px;
-  height: 3px;
-  background-color: var(--primary);
-}
-
-.page-desc {
+.text-dark-2 {
   color: var(--text-2);
-  font-size: 14px;
-  margin-top: 10px;
+}
+.mb-6 {
+  margin-bottom: 1.5rem;
+}
+.mt-1 {
+  margin-top: 0.25rem;
 }
 
-/* 卡片样式 */
+/* ---- 卡片样式 - 统一 ---- */
+.bg-white {
+  background-color: var(--card);
+}
+.rounded-lg {
+  border-radius: 0.5rem;
+}
+.p-4 {
+  padding: 1rem;
+}
 .card-shadow {
-  background: var(--bg-level-2); /* 卡片级背景 */
-  border-radius: var(--radius);
   box-shadow: var(--shadow);
-  transition: var(--transition);
-  border: 1px solid var(--border);
+}
+.overflow-hidden {
   overflow: hidden;
 }
 
-.card-shadow:hover {
-  box-shadow: var(--shadow-hover);
-}
-
-/* 筛选区域 - 优化布局 */
-.filter-card {
-  padding: 16px 20px;
-  margin-bottom: 24px;
-  background-color: var(--bg-level-2);
-}
-
-.filter-container {
+/* ---- 筛选区域布局 - 统一 ---- */
+.flex {
   display: flex;
+}
+.flex-col {
   flex-direction: column;
-  gap: 16px;
 }
-
-/* 筛选条件布局 - 每行3个条件 */
-.filter-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.md\:flex-row {
+  flex-direction: row;
 }
-
-.filter-row {
-  display: flex;
-  gap: 12px;
-  width: 100%;
+.md\:items-center {
+  align-items: center;
+}
+.justify-between {
+  justify-content: space-between;
+}
+.gap-4 {
+  gap: 1rem;
+}
+.gap-3 {
+  gap: 0.75rem;
+}
+.sm\:flex-row {
+  flex-direction: row;
+}
+.flex-wrap {
   flex-wrap: wrap;
 }
 
-.filter-item {
-  flex: 1;
-  min-width: 180px; /* 缩小最小宽度 */
-}
-
-/* 缩短输入框长度 */
-.form-control {
-  width: 100%;
-  padding: 8px 12px; /* 减少内边距 */
-  border: 1px solid var(--light-2);
-  border-radius: var(--radius);
-  font-size: 14px;
-  color: var(--text);
-  background-color: var(--bg-level-2);
-  transition: var(--transition);
-  min-height: 36px; /* 减小高度 */
-}
-
-/* 搜索框样式 */
-.search-input {
-  padding-left: 32px;
-  width: 100%;
-}
-
-.input-icon {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-3);
-  font-size: 14px;
-}
-
+/* ---- 筛选控件样式 - 统一 ---- */
 .relative {
   position: relative;
 }
-
-/* 筛选按钮区域 */
-.filter-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  padding-top: 8px;
-  border-top: 1px dashed var(--light-2);
+.pl-10 {
+  padding-left: 2.5rem;
 }
-
-/* 按钮样式 */
-.btn {
-  padding: 8px 14px; /* 减小按钮大小 */
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
+.pr-4 {
+  padding-right: 1rem;
 }
-
-.btn-outline {
+.py-2 {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.border {
   border: 1px solid var(--light-2);
-  background-color: var(--bg-level-2);
-  color: var(--text-2);
 }
-
-.btn-outline:hover {
-  background-color: var(--bg-level-4);
-  color: var(--text);
-  border-color: var(--light-3);
+.border-light-2 {
+  border-color: var(--light-2);
 }
-
-.btn-primary {
-  background-color: var(--primary);
-  color: white;
-  box-shadow: 0 2px 4px rgba(22, 93, 255, 0.2);
+.focus\:outline-none:focus {
+  outline: none;
 }
-
-.btn-primary:hover {
-  background-color: var(--secondary);
+.focus\:ring-2:focus {
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.3);
 }
-
-/* 表格样式 */
-.data-card {
-  overflow: hidden;
-  background-color: var(--bg-level-2);
+.focus\:ring-primary\/30:focus {
+  --tw-ring-color: rgba(22, 93, 255, 0.3);
 }
-
-.table-container {
-  overflow-x: auto;
-  border-bottom: 1px solid var(--border);
+.focus\:border-primary:focus {
+  border-color: var(--primary);
 }
-
-.data-table {
+.w-full {
   width: 100%;
-  min-width: 800px;
-  border-collapse: collapse;
+}
+.sm\:w-64 {
+  width: 16rem;
+}
+.px-4 {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.left-3 {
+  left: 0.75rem;
+}
+.top-1\/2 {
+  top: 50%;
+}
+.transform {
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y));
+}
+.-translate-y-1\/2 {
+  --tw-translate-y: -50%;
 }
 
-.table-header {
-  background-color: var(--bg-level-3); /* 表格头部背景 */
+/* ---- 按钮样式 - 统一 ---- */
+.px-4 {
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
-
-.table-header-cell {
-  padding: 12px 16px;
-  text-align: left;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid var(--border);
-  position: relative;
+.py-2 {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
-
-.table-header-cell::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 10px;
-  height: 24px;
-  width: 1px;
-  background-color: var(--light-2);
+.rounded-lg {
+  border-radius: 0.5rem;
 }
-
-.table-header-cell:last-child::after {
-  display: none;
+.hover\:bg-light-1:hover {
+  background-color: var(--light-1);
 }
-
-.table-body .table-row {
-  transition: var(--transition);
-}
-
-.table-body .table-row:hover {
-  background-color: var(--bg-level-4); /* 行悬停背景 */
-}
-
-.table-cell {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--light-2);
-  font-size: 14px;
-  color: var(--text-2);
-  vertical-align: middle;
-}
-
-/* 用户信息样式 */
-.user-info {
-  display: flex;
-  align-items: center;
-  padding: 8px;
-  border-radius: var(--radius);
-}
-
-.user-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  margin-right: 12px;
-  object-fit: cover;
-  border: 2px solid var(--light-1);
-}
-
-.user-meta {
-  display: flex;
-  flex-direction: column;
-}
-
-.user-name {
-  font-weight: 500;
-  color: var(--text);
-  margin-bottom: 2px;
-  font-size: 15px;
-}
-
-.user-id {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-/* 状态标签 */
-.status-badge {
-  display: inline-block;
-  padding: 3px 8px;
-  font-size: 12px;
-  border-radius: 12px;
-  font-weight: 500;
-}
-
-.user-role {
-  font-size: 12px;
-  color: var(--text-3);
-  margin-top: 4px;
-}
-
-/* 操作按钮 */
-.action-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.action-btn {
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: var(--transition);
-  border: none;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-}
-
-.view-btn {
+.text-primary {
   color: var(--primary);
 }
-
-.view-btn:hover {
-  background-color: var(--primary-light);
+.hover\:text-secondary:hover {
+  color: var(--secondary);
 }
-
-.edit-btn {
+.text-warning {
   color: var(--warning);
 }
-
-.edit-btn:hover {
-  background-color: var(--warning-light);
+.hover\:text-warning\/80:hover {
+  color: rgba(255, 152, 0, 0.8);
 }
-
-.delete-btn {
+.text-danger {
   color: var(--danger);
 }
-
-.delete-btn:hover {
-  background-color: var(--danger-light);
+.hover\:text-danger\/80:hover {
+  color: rgba(245, 63, 63, 0.8);
 }
-
-.enable-btn {
+.text-success {
   color: var(--success);
 }
-
-.enable-btn:hover {
-  background-color: var(--success-light);
+.hover\:text-success\/80:hover {
+  color: rgba(0, 180, 42, 0.8);
+}
+.mr-1 {
+  margin-right: 0.25rem;
+}
+.ml-1 {
+  margin-left: 0.25rem;
+}
+.text-xs {
+  font-size: 0.75rem;
 }
 
-.disable-btn {
-  color: var(--warning);
+/* ---- 表格样式 - 统一作品管理页面 ---- */
+.overflow-x-auto {
+  overflow-x: auto;
+}
+.min-w-full {
+  min-width: 100%;
+}
+.py-3 {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.px-4 {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.text-left {
+  text-align: left;
+}
+.text-xs {
+  font-size: 0.75rem;
+}
+.font-medium {
+  font-weight: 500;
+}
+.uppercase {
+  text-transform: uppercase;
+}
+.tracking-wider {
+  letter-spacing: 0.05em;
+}
+.w-12 {
+  width: 3rem;
+}
+.bg-light-1 {
+  background-color: var(--light-1);
+}
+.divide-y {
+  border-bottom: 1px solid var(--light-2);
+}
+.divide-light-2 {
+  border-color: var(--light-2);
+}
+.transition-colors {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.object-cover {
+  object-fit: cover;
+}
+.w-10 {
+  width: 2.5rem;
+}
+.h-10 {
+  height: 2.5rem;
+}
+.rounded {
+  border-radius: 0.25rem;
+}
+.mr-3 {
+  margin-right: 0.75rem;
+}
+.text-sm {
+  font-size: 0.875rem;
+}
+.rounded-full {
+  border-radius: 9999px;
+}
+.space-x-2 {
+  gap: 0.5rem;
 }
 
-.disable-btn:hover {
-  background-color: var(--warning-light);
+/* ---- 分页样式 - 统一作品管理页面 ---- */
+.px-6 {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
 }
-
-/* 分页样式 */
-.pagination-container {
-  padding: 12px 16px;
-  border-top: 1px solid var(--border);
-  display: flex;
+.py-4 {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+.border-t {
+  border-top: 1px solid var(--light-2);
+}
+.items-center {
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  background-color: var(--bg-level-3); /* 分页区域背景 */
 }
-
-.pagination-info {
-  font-size: 14px;
-  color: var(--text-2);
-}
-
-.pagination-controls {
-  display: flex;
-  gap: 6px;
-}
-
-.pagination-btn {
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
+.justify-center {
   justify-content: center;
-  border: 1px solid var(--light-2);
-  border-radius: 4px;
-  background-color: var(--bg-level-2);
-  color: var(--text-2);
-  cursor: pointer;
-  transition: var(--transition);
-  font-size: 14px;
 }
-
-.pagination-btn:hover:not(.pagination-btn-active):not(:disabled) {
+.w-9 {
+  width: 2.25rem;
+}
+.h-9 {
+  height: 2.25rem;
+}
+.hover\:border-primary:hover {
   border-color: var(--primary);
+}
+.hover\:text-primary:hover {
   color: var(--primary);
 }
-
-.pagination-btn-active {
+.bg-primary {
   background-color: var(--primary);
-  color: rgb(255, 0, 0);
-  border-color: var(--primary);
 }
-
-.pagination-btn:disabled {
-  opacity: 0.5;
+.text-white {
+  color: rgb(11, 11, 11);
+}
+.space-x-1 {
+  gap: 0.25rem;
+}
+:disabled {
   cursor: not-allowed;
+  opacity: 0.5;
 }
 
-/* 响应式优化 */
-@media (max-width: 767px) {
-  .filter-row {
+/* ---- 响应式优化 ---- */
+@media (max-width: 768px) {
+  .md\:flex-row {
     flex-direction: column;
-    gap: 10px;
   }
-  
+  .sm\:flex-row {
+    flex-direction: column;
+  }
   .filter-item {
     width: 100%;
-    min-width: auto;
-  }
-  
-  .pagination-container {
-    flex-direction: column;
-    align-items: center;
+    margin-bottom: 0.5rem;
   }
 }
 </style>
