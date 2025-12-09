@@ -1,11 +1,12 @@
 <template>
+  <!-- 模板部分保持不变 -->
   <view class="container">
-    <!-- 顶部图片，使用接收到的背景图片 -->
-    <image class="header-image" :src="backgroundImage" mode="widthFix"></image>
+    <!-- 顶部图片 -->
+    <image class="header-image" src="/static/background.jpg" mode="widthFix"></image>
     
-    <!-- 圆形头像，使用接收到的头像 -->
+    <!-- 圆形头像 -->
     <view class="avatar-container">
-      <image class="avatar" :src="avatarImage" mode="aspectFill"></image>
+      <image class="avatar" src="/static/avatar.jpg" mode="aspectFill"></image>
     </view>
     
     <!-- 表单区域 -->
@@ -44,9 +45,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
-
+import { ref, reactive} from 'vue'
+import {onLoad} from "@dcloudio/uni-app"
 // 生成随机6位数字的函数
 const generateRandomSixDigit = () => {
   return Math.floor(100000 + Math.random() * 900000).toString()
@@ -55,23 +55,19 @@ const generateRandomSixDigit = () => {
 // 表单引用
 const formRef = ref(null)
 
-// 图片路径（使用默认值，会在 onLoad 中更新）
-const backgroundImage = ref('/static/background.jpg')
-const avatarImage = ref('/static/avatar.jpg')
-
-// 表单数据（使用随机6位数字作为初始用户名）
+// 表单数据
 const formData = reactive({
-  name: '用户' + generateRandomSixDigit(), // 默认用户名为"用户+随机6位数字"
+  name: '用户' + generateRandomSixDigit(),
   gender: '男'
 })
 
-// 存储从上一个页面传递过来的额外数据（如手机号、密码）
+// 存储从上一个页面传递过来的额外数据
 const extraData = reactive({
   phoneNumber: '',
   password: ''
 })
 
-// 表单验证规则（只验证用户名和性别）
+// 表单验证规则
 const rules = reactive({
   name: {
     rules: [{
@@ -90,51 +86,11 @@ const rules = reactive({
   }
 })
 
-// 页面加载时执行
-onLoad((options) => {
-  console.log('页面参数:', options)
-  
-  // 通过 eventChannel 接收数据，兼容微信小程序
-  const pages = getCurrentPages()
-  if (pages && pages.length > 0) {
-    const currentPage = pages[pages.length - 1]
-    if (currentPage && currentPage.eventChannel) {
-      const eventChannel = currentPage.eventChannel
-      eventChannel.on('UserReg', (data) => {
-        console.log('收到注册数据:', data)
-        
-        // 更新图片路径
-        if (data.background_image) {
-          backgroundImage.value = data.background_image
-        }
-        if (data.avatar) {
-          avatarImage.value = data.avatar
-        }
-        
-        // 存储额外数据（手机号、密码等）
-        if (data.phoneNumber) {
-          extraData.phoneNumber = data.phoneNumber
-        }
-        if (data.password) {
-          extraData.password = data.password
-        }
-        
-        // 将接收到的数据填充到表单中
-        // 如果接收到的数据中有名字，使用接收到的；否则保持默认
-        if (data.name && data.name.trim() !== '') {
-          formData.name = data.name
-        }
-        if (data.gender) {
-          formData.gender = data.gender
-        }
-        
-        console.log('更新后的表单数据:', formData)
-        console.log('额外数据:', extraData)
-        console.log('背景图片:', backgroundImage.value)
-        console.log('头像:', avatarImage.value)
-      })
-    }
-  }
+// 页面加载时接收参数
+onLoad((e) => {
+    extraData.phoneNumber = e.phone
+    extraData.password = e.password
+    console.log('接收到的注册数据:', extraData)
 })
 
 // 性别选择变化
@@ -142,17 +98,17 @@ const genderChange = (e) => {
   formData.gender = e.detail.value
 }
 
-// 提交表单到后端
+// 提交表单
 const submitForm = async () => {
   try {
-    // 只验证用户名和性别
+    // 验证表单
     const validateFields = ['name', 'gender']
     await formRef.value.validate(validateFields)
     
-    // 检查是否有手机号和密码（从上一个页面传递过来）
+    // 检查是否获取到注册数据
     if (!extraData.phoneNumber || !extraData.password) {
       uni.showToast({
-        title: '缺少注册信息',
+        title: '注册信息缺失',
         icon: 'none',
         duration: 2000
       })
@@ -169,77 +125,8 @@ const submitForm = async () => {
     
     console.log('发送到后端的注册数据:', registerData)
     
-    // 显示加载中提示
-    uni.showLoading({
-      title: '注册中...',
-      mask: true
-    })
-    
-    // 发送POST请求到注册接口
-    uni.request({
-      url: 'https://你的服务器地址/register', // 请替换为你的实际接口地址
-      method: 'POST',
-      data: registerData,
-      header: {
-        'Content-Type': 'application/json'
-      },
-      success: (res) => {
-        uni.hideLoading()
-        console.log('注册接口返回:', res.data)
-        
-        if (res.statusCode === 200) {
-          const responseData = res.data
-          
-          if (responseData.code === 200) {
-            // 注册成功
-            uni.showToast({
-              title: '注册成功',
-              icon: 'success',
-              duration: 2000
-            })
-            
-            // 跳转到首页
-            setTimeout(() => {
-              uni.switchTab({
-                url: '/pages/index/index' // 请替换为你的首页路径
-              })
-            }, 2000)
-            
-          } else if (responseData.code === 409) {
-            // 手机号已存在
-            uni.showToast({
-              title: '该手机号已注册',
-              icon: 'none',
-              duration: 2000
-            })
-          } else {
-            // 其他错误
-            uni.showToast({
-              title: responseData.message || '注册失败',
-              icon: 'none',
-              duration: 2000
-            })
-          }
-        } else {
-          uni.showToast({
-            title: '网络请求失败',
-            icon: 'none',
-            duration: 2000
-          })
-        }
-      },
-      fail: (err) => {
-        uni.hideLoading()
-        console.log('注册请求失败:', err)
-        uni.showToast({
-          title: '网络连接失败',
-          icon: 'none',
-          duration: 2000
-        })
-      }
-    })
-    
-    // 已删除返回上一个页面的代码
+    // 调用注册接口
+    await requestRegister(registerData)
     
   } catch (err) {
     console.log('表单验证失败:', err)
@@ -251,26 +138,104 @@ const submitForm = async () => {
   }
 }
 
-// 如果需要，也可以在组件挂载后执行某些操作
-onMounted(() => {
-  console.log('组件已挂载')
-})
+// 注册请求函数
+async function requestRegister(registerData) {
+  uni.showLoading({ title: '注册中...', mask: true })
+
+  try {
+    // 发起请求（注意：uni.request 返回 [err, res]）
+    const [err, res] = await uni.request({
+      url: "/register", // 修改为您的注册接口地址
+      method: 'POST',
+      data: registerData, // 将数据放在 data 中，而不是 header
+      header: {
+        'Content-Type': 'application/json' // 设置请求头为 JSON 格式
+      },
+      timeout: 5000
+    })
+
+    uni.hideLoading()
+
+    // 网络层错误（如超时、断网）
+    if (err) {
+      console.error('请求失败:', err)
+      uni.showToast({ 
+        title: '网络错误，请重试', 
+        icon: 'none',
+        duration: 2000
+      })
+      return
+    }
+
+    // 业务逻辑判断
+    const data = res.data
+
+    if (data.code === 200) {
+      uni.showToast({
+        title: data.message || '注册成功',
+        icon: 'success',
+        duration: 1000
+      })
+      
+      // 存储用户信息到本地（如果需要）
+      if (data.data) {
+        uni.setStorageSync('userInfo', data.data)
+      }
+      
+      // 跳转到首页
+      setTimeout(() => {
+        // 判断是否是 tabBar 页面
+        const pages = getCurrentPages()
+        if (pages.length > 0) {
+          uni.switchTab({ 
+            url: '/pages/index/index' 
+          })
+        } else {
+          uni.navigateTo({ 
+            url: '/pages/index/index' 
+          })
+        }
+      }, 1000)
+    } else if (data.code === 409) {
+      uni.showToast({
+        title: data.message || '手机号已存在',
+        icon: 'none',
+        duration: 1500
+      })
+    } else {
+      // 其他错误码
+      uni.showToast({
+        title: data.message || '操作失败',
+        icon: 'none',
+        duration: 1500
+      })
+    }
+
+  } catch (e) {
+    uni.hideLoading()
+    console.error('未知异常:', e)
+    uni.showToast({ 
+      title: '系统异常', 
+      icon: 'none',
+      duration: 2000
+    })
+  }
+}
 </script>
 
 <style scoped>
-/* 移除背景色设置，使用全局默认背景 */
+/* 样式保持不变 */
 .container {
   min-height: 100vh;
+  background-color: #f5f5f5;
 }
 
-/* 顶部图片样式 */
 .header-image {
   width: 100%;
   height: 300rpx;
   display: block;
 }
 
-/* 头像容器 */
 .avatar-container {
   display: flex;
   justify-content: center;
@@ -280,7 +245,6 @@ onMounted(() => {
   z-index: 10;
 }
 
-/* 圆形头像 */
 .avatar {
   width: 120rpx;
   height: 120rpx;
@@ -290,7 +254,6 @@ onMounted(() => {
   box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
 }
 
-/* 表单容器 */
 .form-container {
   background-color: #FFFFFF;
   margin: 0 30rpx;
@@ -299,7 +262,6 @@ onMounted(() => {
   box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
 }
 
-/* 性别选择样式 */
 .gender-group {
   display: flex;
   padding: 20rpx 0;
@@ -316,7 +278,6 @@ onMounted(() => {
   font-size: 28rpx;
 }
 
-/* 提交按钮 */
 .submit-btn {
   margin-top: 60rpx;
   height: 80rpx;

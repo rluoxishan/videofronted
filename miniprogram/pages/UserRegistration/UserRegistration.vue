@@ -111,19 +111,8 @@ const toggleAgreement = () => {
 
 const handleNextClick = () => {
   if (canDoNext.value) {
-    
     uni.navigateTo({
-      url: '/pages/FirstUserInformation/FirstUserInformation',
-      success: (res) => {
-        // 1. 获取 eventChannel
-        const eventChannel = res.eventChannel;
-        
-        // 2. 发送数据
-        eventChannel.emit('UserReg', {
-          phoneNumber: phoneNumber.value,
-          password: password_one.value,
-        });
-      }
+      url: `/pages/FirstUserInformation/FirstUserInformation?phone=${phoneNumber.value}&password=${password_one.value}`,
     })
   } else {
     if(!isNumberReal.value && isPasswordValid.value && isPasswordSame.value && isCheck.value===false) {

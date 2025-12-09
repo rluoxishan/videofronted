@@ -30,7 +30,7 @@
 					type="primary"
 					class="next"
 					:class="canDoNext ? 'nextTwo' : 'next'"
-					@click="onclick(()=>{request()}))">
+					@click="Onclick">
 					下一步
 				</button>
 
@@ -82,14 +82,14 @@ const canDoNext = computed(() =>
 async function request() {
   if (!canDoNext.value) return; // 注意：canDoNext 是 computed，需 .value
 
-  uni.showLoading({ title: '登录中...', mask: true });
+  //uni.showLoading({ title: '登录中...', mask: true });
 
   try {
     // 发起请求（注意：uni.request 返回 [err, res]）
     const [err, res] = await uni.request({
       url: "/login",
       method: 'POST',
-      header: {
+      data: {
         phone: phoneNumber.value,     // 如果是 ref，加 .value
         password: password.value,
         user_type: "user"
@@ -141,7 +141,10 @@ async function request() {
   }
 }
 
-
+function Onclick()
+{
+	request();
+}
 
 </script>
 
