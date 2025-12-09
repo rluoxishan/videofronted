@@ -1,13 +1,32 @@
 {
 	"pages": [ //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
+	
 		{
-			"path": "pages/index/index",
+			"path": "pages/UserInfo/UserInfo",
 			"style": {
-				"navigationBarTitleText": "uni-app"
+				"navigationBarTitleText": ""
 			}
 		},
 		{
-			"path": "pages/demo1/demo1",
+			"path": "pages/UserRegistration/UserRegistration",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		},
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		},
+		{
+			"path": "pages/FirstUserInformation/FirstUserInformation",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		},
+		{
+			"path": "pages/ChangeUserInformation/ChangeUserInformation",
 			"style": {
 				"navigationBarTitleText": ""
 			}
