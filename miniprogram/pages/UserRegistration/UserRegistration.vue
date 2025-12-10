@@ -114,24 +114,24 @@ const toggleAgreement = () => {
 }
 
 const handleNextClick = () => {
-  if (!canDoNext.value) {
-    uni.showToast({
-      title: '请同意用户协议和隐私协议',
-      icon: 'none',
-      duration: 500,
-      position: 'top'
-    })
-    return
+  if(canDoNext.value){
+	  // 1. 真正要跳转时再算
+	  const hashedPwd = hashMD5(password_one.value)
+	  console.log('注册加密后密码：', hashedPwd)
+	  
+	  // 2. 带哈希值跳下一页
+	  uni.navigateTo({
+	    url: `/pages/FirstUserInformation/FirstUserInformation?phone=${phoneNumber.value}&password=${hashedPwd}`
+	  })
+  }else if(!isNumberReal.value && isPasswordValid.value && isPasswordSame.value && !isCheck.value){
+	  uni.showToast({
+	    title: '请同意用户协议和隐私协议',
+	    icon: 'none',
+	    duration: 500,
+	    position: 'top'
+	  })
   }
-
-  // 1. 真正要跳转时再算
-  const hashedPwd = hashMD5(password_one.value)
-  console.log('注册加密后密码：', hashedPwd)
-
-  // 2. 带哈希值跳下一页
-  uni.navigateTo({
-    url: `/pages/FirstUserInformation/FirstUserInformation?phone=${phoneNumber.value}&password=${hashedPwd}`
-  })
+  
 }
 </script>
 

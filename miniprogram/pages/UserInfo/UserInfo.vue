@@ -153,7 +153,17 @@ async function request() {
 
 function Onclick()
 {
-	request();
+	if(canDoNext.value){
+		request();
+	}else if(!isNumberReal.value && phoneNumber.value && password.value && !isCheck.value){
+		uni.showToast({
+		  title: '请同意用户协议和隐私协议',
+		  icon: 'none',
+		  duration: 500,
+		  position: 'top'
+		})
+	}
+		
 }
 
 </script>
