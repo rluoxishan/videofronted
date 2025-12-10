@@ -71,7 +71,13 @@
 <script setup>
 import { computed, ref } from 'vue'
 import uniIcons from '@/uni_modules/uni-icons/components/uni-icons/uni-icons.vue'
+import CryptoJS from 'crypto-js'
 
+
+//加密
+function hashMD5(str) {
+  return CryptoJS.MD5(str).toString()
+}
 // 正则 & 响应式数据
 const PHONE_REG = /^[1][3-9]\d{9}$/
 const phoneNumber = ref('')
@@ -107,23 +113,25 @@ const toggleAgreement = () => {
   isCheck.value = !isCheck.value
 }
 
-
-
 const handleNextClick = () => {
-  if (canDoNext.value) {
-    uni.navigateTo({
-      url: `/pages/FirstUserInformation/FirstUserInformation?phone=${phoneNumber.value}&password=${password_one.value}`,
-    })
-  } else {
-    if(!isNumberReal.value && isPasswordValid.value && isPasswordSame.value && isCheck.value===false) {
-      uni.showToast({
-        title: '请同意用户协议和隐私协议',
-        icon: 'none',
-        duration: 500,
-        position: 'top'
-      });
-    }
+  if(canDoNext.value){
+	  // 1. 真正要跳转时再算
+	  const hashedPwd = hashMD5(password_one.value)
+	  console.log('注册加密后密码：', hashedPwd)
+	  
+	  // 2. 带哈希值跳下一页
+	  uni.navigateTo({
+	    url: `/pages/FirstUserInformation/FirstUserInformation?phone=${phoneNumber.value}&password=${hashedPwd}`
+	  })
+  }else if(!isNumberReal.value && isPasswordValid.value && isPasswordSame.value && !isCheck.value){
+	  uni.showToast({
+	    title: '请同意用户协议和隐私协议',
+	    icon: 'none',
+	    duration: 500,
+	    position: 'top'
+	  })
   }
+  
 }
 </script>
 

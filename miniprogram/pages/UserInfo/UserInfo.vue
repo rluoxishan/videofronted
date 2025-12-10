@@ -62,6 +62,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import uniIcons from '@/uni_modules/uni-icons/components/uni-icons/uni-icons.vue'
+import CryptoJS from 'crypto-js'
 
 const phoneReg = /^[1]([3-9])\d{9}$/
 const phoneNumber = ref('')
@@ -79,8 +80,17 @@ const canDoNext = computed(() =>
 	!isNumberReal.value && isPassword.value && isCheck.value
 )
 
+//加密
+function hashMD5(input){
+	return CryptoJS.MD5(input).toString();
+}
+
+
+
 async function request() {
   if (!canDoNext.value) return; // 注意：canDoNext 是 computed，需 .value
+  const hashed = hashMD5(password.value)   // 1. 先加密
+  console.log('加密后密码：', hashed)       // 2. 立刻输出
 
   //uni.showLoading({ title: '登录中...', mask: true });
 
@@ -91,7 +101,7 @@ async function request() {
       method: 'POST',
       data: {
         phone: phoneNumber.value,     // 如果是 ref，加 .value
-        password: password.value,
+        password: hashed,
         user_type: "user"
       },
       timeout: 5000
@@ -143,7 +153,17 @@ async function request() {
 
 function Onclick()
 {
-	request();
+	if(canDoNext.value){
+		request();
+	}else if(!isNumberReal.value && phoneNumber.value && password.value && !isCheck.value){
+		uni.showToast({
+		  title: '请同意用户协议和隐私协议',
+		  icon: 'none',
+		  duration: 500,
+		  position: 'top'
+		})
+	}
+		
 }
 
 </script>
