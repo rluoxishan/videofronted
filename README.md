@@ -46,3 +46,8 @@ npm run build
 ```sh
 npm run lint
 ```
+
+
+## 微信小程序代码路径
+miniprogram/unpackge/dist/build/mp-weixin
+AppleID:wx76b77ce37c1239f2
