@@ -1,6 +1,6 @@
 {
-    "name" : "Demo2",
-    "appid" : "",
+    "name" : "miniprogram",
+    "appid" : "__UNI__0997CAD",
     "description" : "",
     "versionName" : "1.0.0",
     "versionCode" : "100",
@@ -50,7 +50,7 @@
     "quickapp" : {},
     /* 小程序特有相关 */
     "mp-weixin" : {
-        "appid" : "",
+        "appid" : "wx76b77ce37c1239f2",
         "setting" : {
             "urlCheck" : false
         },
