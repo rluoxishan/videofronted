@@ -45,8 +45,9 @@
 </template>
 
 <script setup>
-import { ref, reactive} from 'vue'
-import {onLoad} from "@dcloudio/uni-app"
+import { ref, reactive } from 'vue'
+import { onLoad } from "@dcloudio/uni-app"
+
 // 生成随机6位数字的函数
 const generateRandomSixDigit = () => {
   return Math.floor(100000 + Math.random() * 900000).toString()
@@ -88,9 +89,9 @@ const rules = reactive({
 
 // 页面加载时接收参数
 onLoad((e) => {
-    extraData.phoneNumber = e.phone
-    extraData.password = e.password
-    console.log('接收到的注册数据:', extraData)
+  extraData.phoneNumber = e.phone
+  extraData.password = e.password
+  console.log('接收到的注册数据:', extraData)
 })
 
 // 性别选择变化
@@ -138,36 +139,26 @@ const submitForm = async () => {
   }
 }
 
-// 注册请求函数
+// ✅ 修正后的注册请求函数（兼容微信小程序）
 async function requestRegister(registerData) {
   uni.showLoading({ title: '注册中...', mask: true })
 
   try {
-    // 发起请求（注意：uni.request 返回 [err, res]）
-    const [err, res] = await uni.request({
-      url: "/register", // 修改为您的注册接口地址
+    // ✅ 微信小程序中 uni.request 返回的是 Promise<{data, statusCode, ...}>，不是 [err, res]
+    const res = await uni.request({
+      url: "http://localhost:8080/register",
       method: 'POST',
-      data: registerData, // 将数据放在 data 中，而不是 header
+      data: registerData,
       header: {
-        'Content-Type': 'application/json' // 设置请求头为 JSON 格式
+        'Content-Type': 'application/json'
       },
       timeout: 5000
     })
 
     uni.hideLoading()
 
-    // 网络层错误（如超时、断网）
-    if (err) {
-      console.error('请求失败:', err)
-      uni.showToast({ 
-        title: '网络错误，请重试', 
-        icon: 'none',
-        duration: 2000
-      })
-      return
-    }
 
-    // 业务逻辑判断
+    // ✅ 正常解析业务数据
     const data = res.data
 
     if (data.code === 200) {
@@ -177,38 +168,31 @@ async function requestRegister(registerData) {
         duration: 1000
       })
       
-      // 存储用户信息到本地（如果需要）
       if (data.data) {
         uni.setStorageSync('userInfo', data.data)
       }
       
-      // 跳转到首页
       setTimeout(() => {
-        // 判断是否是 tabBar 页面
-        const pages = getCurrentPages()
-        if (pages.length > 0) {
-          uni.switchTab({ 
-            url: '/pages/index/index' 
-          })
-        } else {
-          uni.navigateTo({ 
-            url: '/pages/index/index' 
-          })
-        }
+       
+          uni.navigateTo({ url: '/pages/index/index' })
+
       }, 1000)
     } else if (data.code === 409) {
       uni.showToast({
         title: data.message || '手机号已存在',
         icon: 'none',
-        duration: 1500
+        duration: 1500,
+		
       })
+	  return;
     } else {
-      // 其他错误码
       uni.showToast({
         title: data.message || '操作失败',
         icon: 'none',
-        duration: 1500
+        duration: 1500,
+		
       })
+	  return;
     }
 
   } catch (e) {

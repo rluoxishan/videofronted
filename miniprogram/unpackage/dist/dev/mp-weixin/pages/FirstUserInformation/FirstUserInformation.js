@@ -48,7 +48,7 @@ const _sfc_main = {
     common_vendor.onLoad((e) => {
       extraData.phoneNumber = e.phone;
       extraData.password = e.password;
-      common_vendor.index.__f__("log", "at pages/FirstUserInformation/FirstUserInformation.vue:93", "接收到的注册数据:", extraData);
+      common_vendor.index.__f__("log", "at pages/FirstUserInformation/FirstUserInformation.vue:94", "接收到的注册数据:", extraData);
     });
     const genderChange = (e) => {
       formData.gender = e.detail.value;
@@ -71,10 +71,10 @@ const _sfc_main = {
           username: formData.name,
           gender: formData.gender
         };
-        common_vendor.index.__f__("log", "at pages/FirstUserInformation/FirstUserInformation.vue:126", "发送到后端的注册数据:", registerData);
+        common_vendor.index.__f__("log", "at pages/FirstUserInformation/FirstUserInformation.vue:127", "发送到后端的注册数据:", registerData);
         await requestRegister(registerData);
       } catch (err) {
-        common_vendor.index.__f__("log", "at pages/FirstUserInformation/FirstUserInformation.vue:132", "表单验证失败:", err);
+        common_vendor.index.__f__("log", "at pages/FirstUserInformation/FirstUserInformation.vue:133", "表单验证失败:", err);
         common_vendor.index.showToast({
           title: "请填写姓名和选择性别",
           icon: "none",
@@ -85,28 +85,16 @@ const _sfc_main = {
     async function requestRegister(registerData) {
       common_vendor.index.showLoading({ title: "注册中...", mask: true });
       try {
-        const [err, res] = await common_vendor.index.request({
-          url: "/register",
-          // 修改为您的注册接口地址
+        const res = await common_vendor.index.request({
+          url: "http://localhost:8080/register",
           method: "POST",
           data: registerData,
-          // 将数据放在 data 中，而不是 header
           header: {
             "Content-Type": "application/json"
-            // 设置请求头为 JSON 格式
           },
           timeout: 5e3
         });
         common_vendor.index.hideLoading();
-        if (err) {
-          common_vendor.index.__f__("error", "at pages/FirstUserInformation/FirstUserInformation.vue:161", "请求失败:", err);
-          common_vendor.index.showToast({
-            title: "网络错误，请重试",
-            icon: "none",
-            duration: 2e3
-          });
-          return;
-        }
         const data = res.data;
         if (data.code === 200) {
           common_vendor.index.showToast({
@@ -118,16 +106,7 @@ const _sfc_main = {
             common_vendor.index.setStorageSync("userInfo", data.data);
           }
           setTimeout(() => {
-            const pages = getCurrentPages();
-            if (pages.length > 0) {
-              common_vendor.index.switchTab({
-                url: "/pages/index/index"
-              });
-            } else {
-              common_vendor.index.navigateTo({
-                url: "/pages/index/index"
-              });
-            }
+            common_vendor.index.navigateTo({ url: "/pages/index/index" });
           }, 1e3);
         } else if (data.code === 409) {
           common_vendor.index.showToast({
@@ -135,16 +114,18 @@ const _sfc_main = {
             icon: "none",
             duration: 1500
           });
+          return;
         } else {
           common_vendor.index.showToast({
             title: data.message || "操作失败",
             icon: "none",
             duration: 1500
           });
+          return;
         }
       } catch (e) {
         common_vendor.index.hideLoading();
-        common_vendor.index.__f__("error", "at pages/FirstUserInformation/FirstUserInformation.vue:216", "未知异常:", e);
+        common_vendor.index.__f__("error", "at pages/FirstUserInformation/FirstUserInformation.vue:200", "未知异常:", e);
         common_vendor.index.showToast({
           title: "系统异常",
           icon: "none",

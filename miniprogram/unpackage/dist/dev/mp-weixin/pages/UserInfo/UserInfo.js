@@ -26,27 +26,27 @@ const _sfc_main = {
     const canDoNext = common_vendor.computed(
       () => !isNumberReal.value && isPassword.value && isCheck.value
     );
+    function hashMD5(input) {
+      return common_vendor.CryptoJS.MD5(input).toString();
+    }
     async function request() {
       if (!canDoNext.value)
         return;
+      const hashed = hashMD5(password.value);
+      common_vendor.index.__f__("log", "at pages/UserInfo/UserInfo.vue:93", "加密后密码：", hashed);
+      common_vendor.index.showLoading({ title: "登录中...", mask: true });
       try {
-        const [err, res] = await common_vendor.index.request({
-          url: "/login",
+        const res = await common_vendor.index.request({
+          url: "http://localhost:8080/login",
           method: "POST",
           data: {
             phone: phoneNumber.value,
-            // 如果是 ref，加 .value
-            password: password.value,
+            password: hashed,
             user_type: "user"
           },
           timeout: 5e3
         });
         common_vendor.index.hideLoading();
-        if (err) {
-          common_vendor.index.__f__("error", "at pages/UserInfo/UserInfo.vue:104", "请求失败:", err);
-          common_vendor.index.showToast({ title: "网络错误，请重试", icon: "none" });
-          return;
-        }
         const data = res.data;
         if (data.code === 200) {
           common_vendor.index.showToast({
@@ -55,11 +55,11 @@ const _sfc_main = {
             duration: 1e3
           });
           setTimeout(() => {
-            common_vendor.index.switchTab({ url: "/pages/index/index" });
+            common_vendor.index.navigateTo({ url: "/pages/index/index" });
           }, 1e3);
         } else if (data.code === 400) {
           common_vendor.index.showToast({
-            title: data.message || "登录失败",
+            title: data.message || "手机号或密码错误",
             icon: "none",
             duration: 1500
           });
@@ -71,13 +71,22 @@ const _sfc_main = {
           });
         }
       } catch (e) {
-        common_vendor.index.hide_LOADING();
-        common_vendor.index.__f__("error", "at pages/UserInfo/UserInfo.vue:139", "未知异常:", e);
-        common_vendor.index.showToast({ title: "系统异常", icon: "none" });
+        common_vendor.index.hideLoading();
+        common_vendor.index.__f__("error", "at pages/UserInfo/UserInfo.vue:141", "请求异常:", e);
+        common_vendor.index.showToast({ title: "网络错误，请检查连接", icon: "none" });
       }
     }
     function Onclick() {
-      request();
+      if (canDoNext.value) {
+        request();
+      } else if (!isCheck.value && phoneNumber.value && password.value) {
+        common_vendor.index.showToast({
+          title: "请同意用户协议和隐私协议",
+          icon: "none",
+          duration: 1e3,
+          position: "top"
+        });
+      }
     }
     return (_ctx, _cache) => {
       return {
