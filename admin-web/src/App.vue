@@ -1,14 +1,10 @@
 <template>
-  <!-- 只留一个router-view，渲染一级路由 -->
   <router-view />
 </template>
 
-<script setup lang="ts">
-// 不需要导入MainLayout，路由会自动渲染
-</script>
+<script setup lang="ts"></script>
 
 <style>
-/* 全局样式重置（确保页面无默认边距） */
 * {
   margin: 0;
   padding: 0;
@@ -20,8 +16,10 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* 解决侧边栏固定导致的主内容区偏移（MainLayout已处理，这里备用） */
 #app {
   height: 100%;
 }
+
+/* 全局引入font-awesome图标样式（如果未单独引入） */
+@import url('https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css');
 </style>

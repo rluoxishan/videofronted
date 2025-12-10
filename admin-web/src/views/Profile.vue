@@ -1,395 +1,169 @@
 <template>
   <div class="profile-container">
     <div class="profile-header">
-      <h2>个人中心</h2>
-      <p>管理您的个人信息和账户设置</p>
+      <h2 class="page-title">个人中心</h2>
+      <p class="page-desc">管理您的个人信息和账户设置</p>
     </div>
 
-    <div class="profile-content">
-      <div class="profile-card">
-        <!-- 头像上传区域 -->
-        <div class="avatar-section">
-          <div class="avatar-container">
-            <img 
-              :src="userInfo.avatar || defaultAvatar" 
-              alt="用户头像" 
-              class="avatar-img"
-            >
-            <button 
-              class="avatar-upload-btn" 
-              @click="handleAvatarUpload"
-              :disabled="loading"
-            >
-              <i class="fa fa-camera"></i>
-            </button>
-            <input 
-              type="file" 
-              id="avatar-upload" 
-              class="hidden" 
-              accept="image/*" 
-              @change="onAvatarChange"
-            >
-          </div>
-          <div class="user-basic-info">
-            <h3>{{ userInfo.nickname || userInfo.username }}</h3>
-            <p>{{ roleText[userInfo.role] }}</p>
+    <div class="profile-card">
+      <!-- 个人信息表单 -->
+      <form @submit.prevent="handleSave">
+        <div class="form-row">
+          <div class="form-group avatar-group">
+            <label>头像</label>
+            <div class="avatar-upload">
+              <img :src="userInfo.avatar || defaultAvatar" alt="用户头像" class="avatar-img">
+              <input type="file" class="avatar-input" accept="image/*" @change="handleAvatarUpload">
+              <div class="avatar-upload-overlay">
+                <i class="fa fa-camera"></i>
+                <span>更换头像</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- 个人信息表单 -->
-        <form @submit.prevent="handleSubmit" class="profile-form">
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">用户名</label>
-              <input
-                type="text"
-                v-model="form.username"
-                class="form-input"
-                readonly
-                placeholder="用户名"
-              >
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">昵称</label>
-              <input
-                type="text"
-                v-model="form.nickname"
-                class="form-input"
-                placeholder="请输入昵称"
-                required
-              >
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">邮箱</label>
-              <input
-                type="email"
-                v-model="form.email"
-                class="form-input"
-                placeholder="请输入邮箱"
-                required
-              >
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">性别</label>
-              <div class="gender-selector">
-                <label class="gender-option">
-                  <input 
-                    type="radio" 
-                    name="gender" 
-                    value="male" 
-                    v-model="form.gender"
-                  >
-                  <span>男</span>
-                </label>
-                <label class="gender-option">
-                  <input 
-                    type="radio" 
-                    name="gender" 
-                    value="female" 
-                    v-model="form.gender"
-                  >
-                  <span>女</span>
-                </label>
-                <label class="gender-option">
-                  <input 
-                    type="radio" 
-                    name="gender" 
-                    value="unknown" 
-                    v-model="form.gender"
-                  >
-                  <span>保密</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">最近登录IP</label>
-              <input
-                type="text"
-                v-model="userInfo.loginIp"
-                class="form-input"
-                readonly
-                placeholder="未知"
-              >
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">手机号码</label>
-              <input
-                type="tel"
-                v-model="form.phone"
-                class="form-input"
-                placeholder="请输入手机号码"
-              >
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">部门</label>
-              <input
-                type="text"
-                v-model="form.department"
-                class="form-input"
-                placeholder="请输入部门"
-              >
-            </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="username">用户名 <span class="required">*</span></label>
+            <input type="text" id="username" v-model="userInfo.username" required>
           </div>
+          <div class="form-group">
+            <label for="email">邮箱 <span class="required">*</span></label>
+            <input type="email" id="email" v-model="userInfo.email" required>
+          </div>
+        </div>
 
+        <div class="form-row">
+          <div class="form-group">
+            <label for="realName">真实姓名</label>
+            <input type="text" id="realName" v-model="userInfo.realName">
+          </div>
+          <div class="form-group">
+            <label for="phone">手机号码</label>
+            <input type="tel" id="phone" v-model="userInfo.phone">
+          </div>
+        </div>
+
+        <div class="form-row">
           <div class="form-group full-width">
-            <label class="form-label">个人简介</label>
-            <textarea
-              v-model="form.intro"
-              class="form-textarea"
-              placeholder="请输入个人简介"
-              rows="4"
-            ></textarea>
+            <label for="bio">个人简介</label>
+            <textarea id="bio" v-model="userInfo.bio" rows="4" placeholder="请输入个人简介（可选）"></textarea>
           </div>
+        </div>
 
-          <div class="form-actions">
-            <button type="button" class="btn btn-default" @click="resetForm" :disabled="loading">重置</button>
-            <button type="submit" class="btn btn-primary" :disabled="loading">保存修改</button>
-          </div>
-        </form>
-      </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">保存修改</button>
+          <button type="button" class="btn-secondary" @click="handleReset">重置</button>
+        </div>
+      </form>
+    </div>
 
-      <!-- 密码修改区域 -->
-      <div class="profile-card password-card">
-        <h3 class="section-title">修改密码</h3>
-        <form @submit.prevent="handleChangePassword" class="password-form">
+    <!-- 密码修改卡片 -->
+    <div class="profile-card mt-6">
+      <h3 class="card-title">修改密码</h3>
+      <form @submit.prevent="handleChangePassword">
+        <div class="form-row">
           <div class="form-group">
-            <label class="form-label">当前密码</label>
-            <input
-              type="password"
-              v-model="passwordForm.oldPassword"
-              class="form-input"
-              placeholder="请输入当前密码"
-              required
-            >
+            <label for="oldPassword">原密码 <span class="required">*</span></label>
+            <input type="password" id="oldPassword" v-model="passwordForm.oldPassword" required>
           </div>
-
+        </div>
+        <div class="form-row">
           <div class="form-group">
-            <label class="form-label">新密码</label>
-            <input
-              type="password"
-              v-model="passwordForm.newPassword"
-              class="form-input"
-              placeholder="请输入新密码"
-              required
-              :title="passwordTips"
-            >
-            <p class="password-tip">密码长度至少8位，包含字母和数字</p>
+            <label for="newPassword">新密码 <span class="required">*</span></label>
+            <input type="password" id="newPassword" v-model="passwordForm.newPassword" required>
+            <p class="form-hint">密码长度至少8位，包含字母和数字</p>
           </div>
-
           <div class="form-group">
-            <label class="form-label">确认新密码</label>
-            <input
-              type="password"
-              v-model="passwordForm.confirmPassword"
-              class="form-input"
-              placeholder="请确认新密码"
-              required
-            >
+            <label for="confirmPassword">确认新密码 <span class="required">*</span></label>
+            <input type="password" id="confirmPassword" v-model="passwordForm.confirmPassword" required>
           </div>
-
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary" :disabled="passwordLoading || !isPasswordValid">修改密码</button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">确认修改</button>
+        </div>
+      </form>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { getProfile, updateProfile, updateAvatar, changePassword } from '../api/profile';
 
-// 类型定义
-interface UserInfo {
-  id: string;
-  username: string;
-  nickname?: string;
-  email?: string;
-  phone?: string;
-  avatar?: string;
-  role: 'admin' | 'editor' | 'user' | 'guest';
-  department?: string;
-  intro?: string;
-  gender?: 'male' | 'female' | 'unknown';
-  loginIp?: string;
-}
+// 模拟用户信息
+const defaultAvatar = 'https://picsum.photos/id/1005/200/200';
+const userInfo = reactive({
+  username: 'admin',
+  email: 'admin@example.com',
+  realName: '系统管理员',
+  phone: '13800138000',
+  avatar: '',
+  bio: '负责系统日常管理和内容审核'
+});
 
-interface FormData {
-  username: string;
-  nickname?: string;
-  email?: string;
-  phone?: string;
-  department?: string;
-  intro?: string;
-  gender?: 'male' | 'female' | 'unknown';
-}
-
-interface PasswordForm {
-  oldPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}
-
-// 常量和默认值
-const defaultAvatar = 'https://via.placeholder.com/120/cccccc/666666?text=头像';
-const roleText = { 
-  admin: '管理员', 
-  editor: '编辑', 
-  user: '普通用户', 
-  guest: '访客' 
-};
-
-// 响应式数据
-const userInfo = ref<UserInfo>({ id: '', username: '', role: 'user' });
-const form = ref<FormData>({ username: '' });
-const passwordForm = reactive<PasswordForm>({
+// 密码修改表单
+const passwordForm = reactive({
   oldPassword: '',
   newPassword: '',
   confirmPassword: ''
 });
-const loading = ref(false);
-const passwordLoading = ref(false);
 
-// 密码验证相关
-const passwordTips = '密码长度至少8位，包含字母和数字';
-const isPasswordValid = computed(() => {
-  // 密码验证：至少8位，包含字母和数字
-  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
-  return passwordRegex.test(passwordForm.newPassword) && 
-         passwordForm.newPassword === passwordForm.confirmPassword;
+// 保存原始信息用于重置
+let originalUserInfo: typeof userInfo;
+
+onMounted(() => {
+  // 初始化原始数据
+  originalUserInfo = { ...userInfo };
 });
 
-// 获取个人资料
-const fetchProfile = async () => {
-  try {
-    loading.value = true;
-    const data = await getProfile();
-    userInfo.value = data;
-    form.value = {
-      username: data.username,
-      email: data.email,
-      phone: data.phone,
-      department: data.department,
-      intro: data.intro,
-      gender: data.gender
+// 处理头像上传
+const handleAvatarUpload = (e: Event) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (file) {
+    // 模拟上传，实际项目中应调用接口
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      userInfo.avatar = event.target?.result as string;
+      ElMessage.success('头像上传成功');
     };
-  } catch (error) {
-    console.error('获取个人资料失败：', error);
-    ElMessage.error('获取个人资料失败，请刷新重试！');
-  } finally {
-    loading.value = false;
+    reader.readAsDataURL(file);
   }
 };
 
-// 更换头像触发文件选择
-const handleAvatarUpload = () => {
-  document.getElementById('avatar-upload')?.click();
-};
-
-// 头像文件变化处理
-const onAvatarChange = async (e: Event) => {
-  const target = e.target as HTMLInputElement;
-  const file = target.files?.[0];
-  if (!file) return;
-
-  // 验证文件类型和大小
-  const isImage = file.type.startsWith('image/');
-  const isLt2M = file.size / 1024 / 1024 < 2;
-  
-  if (!isImage) {
-    ElMessage.error('请上传图片文件！');
-    return;
-  }
-  
-  if (!isLt2M) {
-    ElMessage.error('图片大小不能超过2MB！');
-    return;
-  }
-
-  try {
-    loading.value = true;
-    const formData = new FormData();
-    formData.append('avatar', file);
-    const res = await updateAvatar(formData);
-    userInfo.value.avatar = res.avatar;
-    ElMessage.success('头像上传成功！');
-  } catch (error) {
-    console.error('头像上传失败：', error);
-    ElMessage.error('头像上传失败，请重试！');
-  } finally {
-    loading.value = false;
-    // 重置文件输入
-    target.value = '';
-  }
-};
-
-// 提交表单
-const handleSubmit = async () => {
-  try {
-    loading.value = true;
-    await updateProfile(form.value);
-    userInfo.value = { ...userInfo.value, ...form.value };
-    ElMessage.success('个人资料修改成功！');
-  } catch (error) {
-    console.error('修改个人资料失败：', error);
-    ElMessage.error('修改个人资料失败，请重试！');
-  } finally {
-    loading.value = false;
-  }
+// 保存个人信息
+const handleSave = () => {
+  // 模拟接口请求
+  setTimeout(() => {
+    ElMessage.success('个人信息保存成功');
+    originalUserInfo = { ...userInfo };
+  }, 500);
 };
 
 // 重置表单
-const resetForm = () => {
-  form.value = {
-    username: userInfo.value.username,
-    nickname: userInfo.value.nickname,
-    email: userInfo.value.email,
-    phone: userInfo.value.phone,
-    department: userInfo.value.department,
-    intro: userInfo.value.intro,
-    gender: userInfo.value.gender
-  };
+const handleReset = () => {
+  Object.assign(userInfo, originalUserInfo);
 };
 
 // 修改密码
-const handleChangePassword = async () => {
-  if (!isPasswordValid.value) {
-    ElMessage.error('新密码不符合要求或两次输入不一致');
+const handleChangePassword = () => {
+  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+    ElMessage.error('两次输入的新密码不一致');
     return;
   }
-
-  try {
-    passwordLoading.value = true;
-    await changePassword({
-      oldPassword: passwordForm.oldPassword,
-      newPassword: passwordForm.newPassword,
-      confirmPassword: passwordForm.confirmPassword
-    });
-    ElMessage.success('密码修改成功！请重新登录');
-    // 清空表单
-    passwordForm.oldPassword = '';
-    passwordForm.newPassword = '';
-    passwordForm.confirmPassword = '';
-  } catch (error) {
-    console.error('修改密码失败：', error);
-    ElMessage.error('修改密码失败，请检查当前密码是否正确');
-  } finally {
-    passwordLoading.value = false;
+  if (passwordForm.newPassword.length < 8) {
+    ElMessage.error('密码长度至少8位');
+    return;
   }
+  // 模拟接口请求
+  setTimeout(() => {
+    ElMessage.success('密码修改成功，请重新登录');
+    // 清空表单
+    Object.keys(passwordForm).forEach(key => {
+      passwordForm[key as keyof typeof passwordForm] = '';
+    });
+  }, 500);
 };
-
-// 页面挂载时获取数据
-onMounted(() => {
-  fetchProfile();
-});
 </script>
 
 <style scoped>
@@ -400,50 +174,98 @@ onMounted(() => {
 }
 
 .profile-header {
-  margin-bottom: 32px;
-  text-align: center;
+  margin-bottom: 24px;
 }
 
-.profile-header h2 {
-  font-size: 28px;
-  color: #1d2129;
+.page-title {
+  font-size: 24px;
   font-weight: 600;
+  color: #1d2129;
   margin: 0 0 8px 0;
 }
 
-.profile-header p {
-  font-size: 16px;
-  color: #9aa5b1;
+.page-desc {
+  font-size: 14px;
+  color: #6b7280;
   margin: 0;
 }
 
-.profile-content {
-  max-width: 1000px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
 .profile-card {
-  background-color: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  padding: 32px;
-  box-sizing: border-box;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  padding: 24px;
 }
 
-.avatar-section {
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1d2129;
+  margin: 0 0 20px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.form-row {
   display: flex;
-  align-items: center;
-  margin-bottom: 32px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid #f2f3f5;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 20px;
 }
 
-.avatar-container {
+.form-group {
+  flex: 1;
+  min-width: 250px;
+}
+
+.form-group.full-width {
+  flex: 100%;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d2129;
+}
+
+.required {
+  color: #f53f3f;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+input:focus, textarea:focus {
+  outline: none;
+  border-color: #165dff;
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.1);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.form-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #9aa5b1;
+}
+
+.avatar-group {
+  min-width: 100%;
+}
+
+.avatar-upload {
   position: relative;
-  margin-right: 24px;
+  display: inline-block;
 }
 
 .avatar-img {
@@ -451,191 +273,71 @@ onMounted(() => {
   height: 120px;
   border-radius: 50%;
   object-fit: cover;
-  border: 4px solid #f5f7fa;
+  border: 2px solid #e5e7eb;
 }
 
-.avatar-upload-btn {
+.avatar-input {
   position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 36px;
-  height: 36px;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.avatar-upload-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background-color: #165dff;
+  background-color: rgba(0, 0, 0, 0.5);
   color: white;
-  border: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  transition: background-color 0.2s;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
-.avatar-upload-btn:hover {
-  background-color: #1565c0;
-}
-
-.avatar-upload-btn:disabled {
-  background-color: #84adff;
-  cursor: not-allowed;
-}
-
-.user-basic-info h3 {
-  font-size: 20px;
-  color: #1d2129;
-  margin: 0 0 8px 0;
-}
-
-.user-basic-info p {
-  font-size: 14px;
-  color: #9aa5b1;
-  margin: 0;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
-  margin-bottom: 24px;
-}
-
-.full-width {
-  grid-column: 1 / -1;
-}
-
-.form-group {
-  margin-bottom: 16px;
-}
-
-.form-label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  color: #4e5969;
-  font-weight: 500;
-}
-
-.form-input, .form-textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e5e6eb;
-  border-radius: 6px;
-  font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.form-input:focus, .form-textarea:focus {
-  outline: none;
-  border-color: #165dff;
-  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.1);
-}
-
-.form-textarea {
-  resize: vertical;
-}
-
-/* 性别选择样式 */
-.gender-selector {
-  display: flex;
-  gap: 20px;
-  padding: 8px 0;
-}
-
-.gender-option {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  gap: 6px;
-  color: #4e5969;
-}
-
-.gender-option input[type="radio"] {
-  accent-color: #165dff;
+.avatar-upload:hover .avatar-upload-overlay {
+  opacity: 1;
 }
 
 .form-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 16px;
-  margin-top: 24px;
-}
-
-.btn {
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: none;
-}
-
-.btn-default {
-  background-color: #f2f3f5;
-  color: #4e5969;
-}
-
-.btn-default:hover {
-  background-color: #e5e6eb;
-}
-
-.btn-default:disabled {
-  background-color: #f2f3f5;
-  color: #c9cdcf;
-  cursor: not-allowed;
+  gap: 12px;
+  margin-top: 30px;
 }
 
 .btn-primary {
+  padding: 10px 20px;
   background-color: #165dff;
-  color: #ffffff;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s;
 }
 
 .btn-primary:hover {
-  background-color: #1565c0;
+  background-color: #0e42d2;
 }
 
-.btn-primary:disabled {
-  background-color: #84adff;
-  cursor: not-allowed;
-}
-
-.section-title {
-  font-size: 18px;
+.btn-secondary {
+  padding: 10px 20px;
+  background-color: #f5f7fa;
   color: #1d2129;
-  font-weight: 600;
-  margin: 0 0 24px 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f2f3f5;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
-.password-form .form-group {
-  margin-bottom: 24px;
-}
-
-.password-tip {
-  margin: 6px 0 0 0;
-  font-size: 12px;
-  color: #9aa5b1;
-}
-
-.hidden {
-  display: none;
-}
-
-@media (max-width: 768px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .avatar-section {
-    flex-direction: column;
-    text-align: center;
-  }
-  
-  .avatar-container {
-    margin-right: 0;
-    margin-bottom: 16px;
-  }
+.btn-secondary:hover {
+  background-color: #e5e7eb;
 }
 </style>

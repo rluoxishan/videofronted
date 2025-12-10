@@ -1,41 +1,33 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { useUserStore } from '../store/user'; // 导入Pinia的userStore
+import MainLayout from '../layouts/MainLayout.vue';
 import Login from '../views/Login.vue';
-import MainLayout from '../layouts/MainLayout.vue'; // 主布局
-// 导入登录后需要的页面
-import Dashboard from '../views/Dashboard.vue';
+import Dashboard from '../views/Dashboard.vue'; // 数据概览
 import UserManagement from '../views/UserManagement.vue';
 import ContentManagement from '../views/ContentManagement.vue';
-import Settings from '../views/Settings.vue';
 import Profile from '../views/Profile.vue';
+import NotFound from '../views/NotFound.vue';
 
 const routes = [
-  // 1. 登录页（一级路由，无布局）
-   {
+  {
     path: '/login',
     name: 'Login',
     component: Login,
     meta: { requiresAuth: false }
   },
-  // 主布局（一级路由，嵌套其他页面）
   {
     path: '/',
     component: MainLayout,
     meta: { requiresAuth: true },
-    redirect: '/dashboard',
+    redirect: '/data-overview', // 默认跳转到数据概览
     children: [
-  { path: 'dashboard', name: 'Dashboard', component: Dashboard },
-  { path: 'user-management', name: 'UserManagement', component: UserManagement },
-   { path: 'content-management', name: 'ContentManagement', component: ContentManagement },
-    { path: 'profile', name: 'Profile', component: Profile },
-    // 在children数组中添加
-
-   
- 
-]
+      { path: 'data-overview', name: 'DataOverview', component: Dashboard },
+      { path: 'user-management', name: 'UserManagement', component: UserManagement },
+      { path: 'content-management', name: 'ContentManagement', component: ContentManagement },
+      { path: 'profile', name: 'Profile', component: Profile },
+      // 移除系统设置路由
+    ]
   },
-  // 404页面（可选）
-  { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
+  { path: '/:pathMatch(.*)*', component: NotFound }
 ];
 
 const router = createRouter({
@@ -43,17 +35,12 @@ const router = createRouter({
   routes
 });
 
-// 只保留一个导航守卫
+// 路由守卫
 router.beforeEach((to, from, next) => {
-  const userStore = useUserStore();
-  const isLogin = userStore.isLogin;
-
-  // 核心逻辑：明确区分登录页和需要授权的页面
-  if (to.path === '/login') {
-    // 访问登录页：已登录→跳主面板，未登录→放行
-    isLogin ? next('/dashboard') : next();
+  const isLogin = localStorage.getItem('token') !== null;
+  if (to.meta.requiresAuth === false) {
+    isLogin ? next('/data-overview') : next();
   } else {
-    // 访问其他页面：已登录→放行，未登录→跳登录页
     isLogin ? next() : next('/login');
   }
 });
