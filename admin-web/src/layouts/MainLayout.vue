@@ -1,42 +1,60 @@
-<!-- src/layouts/MainLayout.vue -->
 <template>
   <div class="app-main-layout">
-    <!-- 侧边栏 -->
-    <Sidebar />
-    <!-- 主内容区（关键：添加 margin-left 避开侧边栏） -->
-    <div class="main-content" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
-      <div class="layout-header">
-        <h1 class="header-title">{{ $route.name }}</h1>
-        <button @click="handleLogout" class="logout-btn">退出登录</button>
-      </div>
+    <div class="sidebar">
+      <div class="sidebar-logo">Admin管理系统</div>
+      <nav class="sidebar-nav">
+        <!-- 数据概览（原仪表盘） -->
+        <RouterLink 
+          :class="{ active: $route.path === '/data-overview' }" 
+          to="/data-overview"
+        >
+          <i class="fa fa-dashboard mr-2"></i>数据概览
+        </RouterLink>
+        <!-- 用户管理 -->
+        <RouterLink 
+          :class="{ active: $route.path === '/user-management' }" 
+          to="/user-management"
+        >
+          <i class="fa fa-users mr-2"></i>用户管理
+        </RouterLink>
+        <!-- 内容管理 -->
+        <RouterLink 
+          :class="{ active: $route.path === '/content-management' }" 
+          to="/content-management"
+        >
+          <i class="fa fa-file-text mr-2"></i>内容管理
+        </RouterLink>
+        <!-- 个人中心 -->
+        <RouterLink 
+          :class="{ active: $route.path === '/profile' }" 
+          to="/profile"
+        >
+          <i class="fa fa-user mr-2"></i>个人中心
+        </RouterLink>
+        <!-- 移除系统设置导航项 -->
+      </nav>
+    </div>
+    <div class="main-content">
+      <header class="layout-header">
+        <h1>{{ $route.name === 'DataOverview' ? '数据概览' : $route.name }}</h1>
+        <!-- 红色大尺寸退出登录按钮 -->
+        <button class="logout-btn" @click="handleLogout">
+          <i class="fa fa-sign-out mr-1"></i>退出登录
+        </button>
+      </header>
       <div class="page-container">
-        <router-view /> <!-- 二级路由内容在这里显示 -->
+        <router-view />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import Sidebar from '../components/Sidebar.vue';
-import { useUserStore } from '../store/user';
-import { useRouter } from 'vue-router';
-import { ref } from 'vue';
-
-
-// 接收侧边栏折叠状态（从 Sidebar 组件传递，或用 Pinia 共享）
-const sidebarCollapsed = ref(false);
-
-// 监听侧边栏折叠状态（如果 Sidebar 组件有折叠事件）
-const handleSidebarCollapse = (collapsed: boolean) => {
-  sidebarCollapsed.value = collapsed;
-};
-
-const userStore = useUserStore();
-const router = useRouter();
+import { RouterLink } from 'vue-router';
 
 const handleLogout = () => {
-  userStore.logout();
-  router.push('/login');
+  localStorage.removeItem('token');
+  window.location.href = '/login';
 };
 </script>
 
@@ -44,66 +62,78 @@ const handleLogout = () => {
 .app-main-layout {
   display: flex;
   height: 100vh;
-  overflow: hidden; /* 避免页面整体滚动 */
 }
 
-/* 主内容区：左边距 = 侧边栏宽度（220px），折叠后 60px */
+.sidebar {
+  width: 220px;
+  background: #1d2129;
+  color: white;
+  height: 100%;
+}
+
+.sidebar-logo {
+  padding: 20px;
+  font-size: 18px;
+  font-weight: bold;
+  border-bottom: 1px solid #333;
+}
+
+.sidebar-nav {
+  padding-top: 20px;
+}
+
+.sidebar-nav a, .sidebar-nav RouterLink {
+  display: block;
+  padding: 12px 20px;
+  color: #ccc;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.sidebar-nav a.active,
+.sidebar-nav RouterLink.active,
+.sidebar-nav a:hover,
+.sidebar-nav RouterLink:hover {
+  background: #165dff;
+  color: white;
+}
+
 .main-content {
   flex: 1;
-  margin-left: 220px; /* 与侧边栏宽度一致 */
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto; /* 主内容区滚动，侧边栏固定 */
-  background-color: #f5f7fa;
-  transition: margin-left 0.3s ease; /* 折叠动画 */
-}
-
-/* 侧边栏折叠时，主内容区左边距缩小 */
-.main-content.sidebar-collapsed {
-  margin-left: 60px; /* 与折叠后的侧边栏宽度一致 */
+  padding: 20px;
+  background: #f5f7fa;
+  overflow-y: auto;
 }
 
 .layout-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 20px;
-  height: 60px;
-  background-color: #fff;
-  border-bottom: 1px solid #e5e7eb;
-  position: sticky;
-  top: 0;
-  z-index: 10; /* 头部固定在顶部 */
+  margin-bottom: 20px;
 }
 
-.header-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #165dff;
-}
-
+/* 红色大尺寸退出登录按钮样式 */
 .logout-btn {
-  padding: 6px 12px;
-  background-color: #f44336;
-  color: #fff;
+  padding: 10px 24px;
+  background: #f53f3f;
+  color: white;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.2s;
 }
 
 .logout-btn:hover {
-  background-color: #d32f2f;
+  background: #d92d2d;
 }
 
 .page-container {
+  background: white;
   padding: 20px;
-  flex: 1;
-}
-
-/* 响应式：小屏幕下侧边栏隐藏，主内容区无左边距 */
-@media (max-width: 768px) {
-  .main-content {
-    margin-left: 0;
-  }
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  min-height: calc(100% - 60px);
 }
 </style>

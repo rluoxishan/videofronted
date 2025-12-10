@@ -21,9 +21,11 @@ export interface UserInfo {
 
 
 // 登录表单类型
+// 登录表单类型
 export interface LoginForm {
-  username: string;
+  phone: string;  // 替换username为phone
   password: string;
+  user_type?: string; // 新增用户类型字段
 }
 
 // 分页请求参数

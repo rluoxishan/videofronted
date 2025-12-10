@@ -1,379 +1,192 @@
 <template>
-  <div class="login-page">
-    <!-- 背景装饰 -->
-    <div class="login-bg-decoration"></div>
-    
-    <!-- 登录卡片 -->
-    <div class="login-card">
-      <div class="login-logo">
-        <div class="logo-icon">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2L4 7L12 12L20 7L12 2Z" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 15L12 20L20 15" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 11L12 16L20 11" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <h1 class="logo-text">系统登录</h1>
-      </div>
-      
-      <!-- 登录表单 -->
-      <form class="login-form" @submit.prevent="handleLogin">
-        <!-- 用户名输入 -->
-        <div class="form-group">
-          <label class="form-label" for="username">用户名</label>
-          <div class="input-wrapper">
-            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M19 21V19C19 17.9391 18.5786 16.9217 17.8284 16.1716C17.0783 15.4214 16.0609 15 15 15H9C7.93913 15 6.92172 15.4214 6.17157 16.1716C5.42143 16.9217 5 17.9391 5 19V21" stroke="var(--dark-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z" stroke="var(--dark-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <input 
-              type="text" 
-              id="username" 
-              v-model="form.username" 
-              class="form-input" 
-              placeholder="请输入用户名" 
-              required
-            >
-          </div>
-        </div>
-        
-        <!-- 密码输入 -->
-        <div class="form-group">
-          <label class="form-label" for="password">密码</label>
-          <div class="input-wrapper">
-            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="var(--dark-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M19 11C19 14.5376 16.3947 17.5663 13 18.65V21H11V18.65C7.60528 17.5663 5 14.5376 5 11" stroke="var(--dark-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <input 
-              type="password" 
-              id="password" 
-              v-model="form.password" 
-              class="form-input" 
-              placeholder="请输入密码" 
-              required
-            >
-          </div>
-        </div>
-        
-        <!-- 验证码 -->
-        <div class="form-group">
-          <label class="form-label" for="captcha">验证码</label>
-          <div class="captcha-container">
-            <div class="input-wrapper captcha-input">
-              <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z" stroke="var(--dark-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M3 12H21" stroke="var(--dark-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <input 
-                type="text" 
-                id="captcha" 
-                v-model="form.captcha" 
-                class="form-input" 
-                placeholder="请输入验证码" 
-                maxlength="4"
-                required
-              >
-            </div>
-            <div class="captcha-image" @click="refreshCaptcha">
-              {{ captchaCode }}
-            </div>
-          </div>
-        </div>
-        
-        <!-- 错误提示 -->
-        <div v-if="errorMessage" class="error-message">
-          {{ errorMessage }}
-        </div>
-        
-        <!-- 登录按钮 -->
-        <button type="submit" class="login-button" :disabled="loading">
-          <span v-if="loading" class="loading-spinner"></span>
-          登录
-        </button>
-        
-        <!-- 忘记密码链接 -->
-        <div class="forgot-password">
-          <a href="/forgot-password" class="link">忘记密码？</a>
-        </div>
-      </form>
-    </div>
+  <div class="login-container">
+    <el-form ref="form" :model="loginForm" :rules="loginRules" label-width="80px">
+      <el-form-item label="手机号" prop="phone">
+        <el-input v-model="loginForm.phone" placeholder="请输入手机号"></el-input>
+      </el-form-item>
+      <el-form-item label="密码" prop="password">
+        <el-input type="password" v-model="loginForm.password" placeholder="请输入密码"></el-input>
+      </el-form-item>
+      <el-form-item label="用户类型" prop="userType">
+        <el-select v-model="loginForm.userType" placeholder="请选择用户类型">
+          <el-option label="普通用户" value="user"></el-option>
+          <el-option label="管理员" value="admin"></el-option>
+        </el-select>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="handleLogin" :loading="loading">登录</el-button>
+      </el-form-item>
+      <div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
+    </el-form>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useUserStore } from '../store/user';
+import { ElMessage, ElLoading } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
 
-// 路由和状态管理
-const router = useRouter();
-const userStore = useUserStore();
+// 导入请求响应类型定义
+interface UserInfo {
+  avatarUrl: null;
+  gender: string;
+  id: number;
+  loginTime: string;
+  phone: string;
+  profile: null;
+  registerTime: string;
+  status: string;
+  updateTime: string;
+  username: string;
+  userType: string;
+  [property: string]: any;
+}
 
-// 表单数据
-const form = reactive({
-  username: '',
+interface Data {
+  token: string;
+  userInfo: UserInfo;
+  [property: string]: any;
+}
+
+interface Request {
+  code: number;
+  data: Data;
+  message: string;
+  [property: string]: any;
+}
+
+// 登录表单数据类型
+interface LoginFormData {
+  phone: string;
+  password: string;
+  userType: string;
+}
+
+// 表单引用
+const form = ref<FormInstance | null>(null);
+
+// 登录表单数据
+const loginForm = ref<LoginFormData>({
+  phone: '',
   password: '',
-  captcha: ''
+  userType: 'user' // 默认普通用户
 });
 
-// 状态变量
-const loading = ref(false);
+// 错误信息
 const errorMessage = ref('');
-const captchaCode = ref('');
 
-// 生成随机验证码
-const generateCaptcha = () => {
-  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  let code = '';
-  for (let i = 0; i < 4; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return code;
-};
+// 加载状态
+const loading = ref(false);
 
-// 刷新验证码
-const refreshCaptcha = () => {
-  captchaCode.value = generateCaptcha();
-  form.captcha = '';
-};
+// 路由实例
+const router = useRouter();
 
-// 登录处理
+// 表单验证规则
+const loginRules = ref<FormRules>({
+  phone: [
+    { required: true, message: '请输入手机号', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+  ],
+  userType: [
+    { required: true, message: '请选择用户类型', trigger: 'change' }
+  ]
+});
+
+// 登录处理函数
 const handleLogin = async () => {
-  // 1. 表单校验（含验证码）
-  if (!form.username) {
-    errorMessage.value = '请输入用户名';
-    return;
-  }
-  if (!form.password) {
-    errorMessage.value = '请输入密码';
-    return;
-  }
-  if (!form.captcha || form.captcha.toUpperCase() !== captchaCode.value) {
-    errorMessage.value = '验证码错误';
-    refreshCaptcha();
+  // 检查表单实例是否存在
+  if (!form.value) {
+    errorMessage.value = '表单初始化失败';
     return;
   }
 
   try {
+    // 表单验证
+    const valid = await form.value.validate();
+    if (!valid) return;
+
+    // 显示加载状态
     loading.value = true;
-    errorMessage.value = '';
-    
-    // 2. 调用 Pinia 的登录方法
-    const loginSuccess = await userStore.login(form.username, form.password);
-    
-    // 3. 登录成功 → 跳转到首页（如 Dashboard）
-    if (loginSuccess) {
-      router.push('/dashboard'); // 跳转到你的目标页面（需确保路由存在）
-    }
-  } catch (error) {
-    console.error('登录异常', error);
-    errorMessage.value = '登录失败，请重试';
-    refreshCaptcha();
-  } finally {
+    const loadingInstance = ElLoading.service({ text: '登录中...' });
+
+    // 发送登录请求
+    const response = await fetch('http://localhost:8080/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        phone: loginForm.value.phone,
+        password: loginForm.value.password,
+        user_type: loginForm.value.userType // 注意参数名与后端保持一致
+      })
+    });
+
+    // 解析响应数据并指定类型
+    const result: Request = await response.json();
+
+    // 关闭加载状态
     loading.value = false;
+    loadingInstance.close();
+
+    // 处理响应结果
+    if (response.ok) {
+      if (result.code === 200) { // 假设200为成功状态码
+        ElMessage.success(result.message || '登录成功');
+        
+        // 保存token和用户信息到本地存储
+        localStorage.setItem('token', result.data.token);
+        localStorage.setItem('userInfo', JSON.stringify(result.data.userInfo));
+        
+        // 跳转到首页
+        router.push('/dashboard');
+      } else {
+        // 后端返回业务错误
+        errorMessage.value = result.message || '登录失败，请检查账号信息';
+      }
+    } else {
+      // HTTP状态码错误
+      errorMessage.value = `请求失败: ${response.status} ${response.statusText}`;
+    }
+
+  } catch (err) {
+    // 捕获异常
+    loading.value = false;
+    ElLoading.service().close();
+    
+    if (err instanceof Error) {
+      console.error('登录异常:', err);
+      errorMessage.value = err.message.includes('拒绝连接') 
+        ? '无法连接到服务器，请先启动后端服务' 
+        : err.message.includes('超时')
+          ? '连接超时，请检查网络'
+          : '登录失败，请稍后再试';
+    } else {
+      errorMessage.value = '登录失败，请稍后再试';
+    }
   }
 };
-
-// 初始化验证码
-refreshCaptcha();
 </script>
 
 <style scoped>
-.login-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--light-4);
-  position: relative;
+.login-container {
+  width: 350px;
+  margin: 150px auto;
   padding: 20px;
-}
-
-.login-bg-decoration {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: radial-gradient(circle at 10% 20%, rgba(22, 93, 255, 0.05) 0%, transparent 40%),
-              radial-gradient(circle at 90% 80%, rgba(0, 180, 42, 0.05) 0%, transparent 40%);
-  pointer-events: none;
-}
-
-.login-card {
-  width: 100%;
-  max-width: 400px;
-  background-color: var(--white);
-  border-radius: var(--rounded-lg);
-  box-shadow: var(--shadow-md);
-  padding: 36px;
-  z-index: 10;
-}
-
-.login-logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 32px;
-}
-
-.logo-icon {
-  margin-bottom: 16px;
-}
-
-.logo-text {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--dark-1);
-  margin: 0;
-}
-
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-label {
-  font-size: 14px;
-  color: var(--dark-1);
-  font-weight: 500;
-}
-
-.input-wrapper {
-  position: relative;
-  width: 100%;
-}
-
-.form-input {
-  width: 100%;
-  padding: 12px 16px 12px 44px;
-  border: 1px solid var(--light-2);
-  border-radius: var(--rounded-md);
-  font-size: 14px;
-  color: var(--dark-1);
-  transition: all 0.2s ease;
-}
-
-.form-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.1);
-}
-
-.input-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--dark-3);
-}
-
-.captcha-container {
-  display: flex;
-  gap: 12px;
-}
-
-.captcha-input {
-  flex: 1;
-}
-
-.captcha-image {
-  width: 100px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--light-1);
-  border-radius: var(--rounded-md);
-  font-size: 18px;
-  font-weight: bold;
-  letter-spacing: 3px;
-  color: var(--primary);
-  user-select: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.captcha-image:hover {
-  background-color: var(--light-2);
+  border: 1px solid #eee;
+  border-radius: 5px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 }
 
 .error-message {
-  color: var(--danger);
+  color: #f56c6c;
+  margin-top: 10px;
+  text-align: center;
   font-size: 14px;
-  padding: 4px 0;
-  min-height: 22px;
-}
-
-.login-button {
-  width: 100%;
-  padding: 12px;
-  background-color: var(--primary);
-  color: var(--white);
-  border-radius: var(--rounded-md);
-  font-size: 16px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.login-button:hover {
-  background-color: var(--primary-dark);
-}
-
-.login-button:disabled {
-  background-color: var(--light-3);
-  cursor: not-allowed;
-}
-
-.forgot-password {
-  text-align: right;
-  margin-top: 8px;
-}
-
-.link {
-  color: var(--primary);
-  font-size: 14px;
-  transition: color 0.2s ease;
-}
-
-.link:hover {
-  color: var(--primary-dark);
-  text-decoration: underline;
-}
-
-.loading-spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  border-top-color: var(--white);
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* 响应式调整 */
-@media (max-width: 480px) {
-  .login-card {
-    padding: 24px;
-  }
-  
-  .captcha-image {
-    width: 80px;
-  }
 }
 </style>
