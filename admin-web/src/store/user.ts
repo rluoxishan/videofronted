@@ -8,25 +8,14 @@ export const useUserStore = defineStore('user', {
     userInfo: JSON.parse(localStorage.getItem('userInfo') || '{}')
   }),
   actions: {
-    // 静态登录（无需API）
-    login(username: string, password: string) {
-      if (username === 'admin' && password === '123456') {
-        this.token = 'static-token';
-        this.isLogin = true;
-        this.userInfo = {
-          id: '1',
-          username: 'admin',
-          nickname: '超级管理员',
-          avatar: 'https://picsum.photos/id/1005/40/40'
-        };
-        localStorage.setItem('token', 'static-token');
-        localStorage.setItem('userInfo', JSON.stringify(this.userInfo));
-        ElMessage.success('登录成功（静态）');
-        return true;
-      } else {
-        ElMessage.error('账号或密码错误（静态验证）');
-        return false;
-      }
+    // 移除静态登录逻辑，改为依赖接口返回结果
+    setLoginStatus(token: string, userInfo: any) {
+      this.token = token;
+      this.isLogin = true;
+      this.userInfo = userInfo;
+      localStorage.setItem('token', token);
+      localStorage.setItem('userInfo', JSON.stringify(userInfo));
+      ElMessage.success('登录成功');
     },
     logout() {
       this.token = '';

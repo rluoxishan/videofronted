@@ -1,5 +1,6 @@
 <template>
   <section id="user-management" class="user-management-container">
+    <!-- 页面标题区域 -->
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">用户管理</h1>
@@ -7,24 +8,28 @@
       </div>
     </div>
 
+    <!-- 筛选条件区域 -->
     <div class="filter-card card-shadow">
       <div class="filter-header">
         <h3 class="filter-title">筛选条件</h3>
       </div>
       <div class="filter-body">
         <div class="filter-grid">
+          <!-- 昵称搜索 -->
           <div class="filter-group">
             <label class="filter-label">昵称搜索</label>
             <div class="filter-input-wrapper">
               <i class="fa fa-search input-icon"></i>
               <input
                 type="text"
-                v-model="filters.nickname"
+                v-model="filters.username"
                 placeholder="请输入用户昵称"
                 class="filter-input"
               >
             </div>
           </div>
+
+          <!-- 性别筛选 -->
           <div class="filter-group">
             <label class="filter-label">性别</label>
             <div class="select-wrapper">
@@ -36,64 +41,95 @@
               </select>
             </div>
           </div>
+
+          <!-- 粉丝数范围 -->
+          <div class="filter-group">
+            <label class="filter-label">粉丝数范围</label>
+            <div class="range-inputs">
+              <input
+                type="number"
+                v-model="filters.followerCountMin"
+                placeholder="最小"
+                class="range-input"
+                min="0"
+              >
+              <span class="range-separator">-</span>
+              <input
+                type="number"
+                v-model="filters.followerCountMax"
+                placeholder="最大"
+                class="range-input"
+                min="0"
+              >
+            </div>
+          </div>
+
+          <!-- 作品数范围 -->
+          <div class="filter-group">
+            <label class="filter-label">作品数范围</label>
+            <div class="range-inputs">
+              <input
+                type="number"
+                v-model="filters.workCountMin"
+                placeholder="最小"
+                class="range-input"
+                min="0"
+              >
+              <span class="range-separator">-</span>
+              <input
+                type="number"
+                v-model="filters.workCountMax"
+                placeholder="最大"
+                class="range-input"
+                min="0"
+              >
+            </div>
+          </div>
+
+          <!-- 用户状态 -->
           <div class="filter-group">
             <label class="filter-label">状态</label>
             <div class="select-wrapper">
-              <select v-model="filters.status" class="custom-select">
+              <select v-model="filters.userState" class="custom-select">
                 <option value="">全部</option>
                 <option value="active">正常</option>
-                <option value="banned">禁用</option>
+                <option value="disabled">禁用</option>
               </select>
             </div>
           </div>
+
+          <!-- 用户角色 -->
           <div class="filter-group">
             <label class="filter-label">角色</label>
             <div class="select-wrapper">
-              <select v-model="filters.role" class="custom-select">
+              <select v-model="filters.user_type" class="custom-select">
                 <option value="">全部</option>
                 <option value="admin">管理员</option>
                 <option value="user">普通用户</option>
               </select>
             </div>
           </div>
-          <div class="filter-group">
-            <label class="filter-label">粉丝数范围</label>
-            <div class="select-wrapper">
-              <select v-model="filters.fansRange" class="custom-select">
-                <option value="">全部</option>
-                <option value="0-100">0-100</option>
-                <option value="101-500">101-500</option>
-                <option value="51+">501+</option>
-              </select>
-            </div>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">作品数范围</label>
-            <div class="select-wrapper">
-              <select v-model="filters.worksRange" class="custom-select">
-                <option value="">全部</option>
-                <option value="0-10">0-10</option>
-                <option value="11-50">11-50</option>
-                <option value="51+">501+</option>
-              </select>
-            </div>
-          </div>
         </div>
+
+        <!-- 筛选操作按钮 -->
         <div class="filter-actions">
-          <button class="btn btn-primary" @click="handleFilter">
+          <button class="btn btn-primary" @click="handleFilter" :disabled="loading">
             <i class="fa fa-search"></i> 筛选
           </button>
-          <button class="btn btn-outline" @click="resetFilter">
+          <button class="btn btn-outline" @click="resetFilter" :disabled="loading">
             <i class="fa fa-refresh"></i> 重置
           </button>
         </div>
       </div>
     </div>
 
+    <!-- 用户列表区域 -->
     <div class="list-card card-shadow">
       <div class="list-header">
         <h3 class="list-title">用户列表</h3>
       </div>
+
+      <!-- 表格内容 -->
       <div class="table-container">
         <table class="data-table">
           <thead>
@@ -101,7 +137,7 @@
               <th>ID</th>
               <th>头像</th>
               <th>昵称</th>
-              <th>账号</th>
+              <th>手机号</th>
               <th>性别</th>
               <th>角色</th>
               <th>状态</th>
@@ -112,7 +148,27 @@
             </tr>
           </thead>
           <tbody>
-            <!-- 核心：颜色分块 - 奇偶行不同背景色 -->
+            <!-- 加载状态 -->
+            <tr v-if="loading" class="empty-row">
+              <td colspan="11" class="empty-cell">
+                <div class="empty-state">
+                  <i class="fa fa-spinner fa-spin empty-icon"></i>
+                  <p class="empty-text">加载中...</p>
+                </div>
+              </td>
+            </tr>
+
+            <!-- 空数据状态 -->
+            <tr v-if="!loading && userList.length === 0" class="empty-row">
+              <td colspan="11" class="empty-cell">
+                <div class="empty-state">
+                  <i class="fa fa-user-o empty-icon"></i>
+                  <p class="empty-text">暂无用户数据</p>
+                </div>
+              </td>
+            </tr>
+
+            <!-- 用户数据行 -->
             <tr 
               v-for="(user, index) in userList" 
               :key="user.id" 
@@ -122,46 +178,39 @@
               <td class="table-cell">{{ user.id }}</td>
               <td class="table-cell">
                 <img 
-                  :src="user.avatar || defaultAvatar" 
-                  alt="头像" 
+                  :src="user.avatarUrl || defaultAvatar" 
+                  alt="用户头像" 
                   class="avatar"
                 >
               </td>
-              <td class="table-cell">{{ user.nickname }}</td>
               <td class="table-cell">{{ user.username }}</td>
+              <td class="table-cell">{{ user.phone }}</td>
               <td class="table-cell">
-                <span :class="['tag', user.gender === 'male' ? 'tag-blue' : user.gender === 'female' ? 'tag-pink' : 'tag-gray']">
-                  {{ genderText[(user.gender || 'unknown') as keyof typeof genderText] }}
+                <span :class="['tag', getUserGenderClass(user.gender)]">
+                  {{ genderText[user.gender as keyof typeof genderText] }}
                 </span>
               </td>
               <td class="table-cell">
-                <span :class="['tag', user.role === 'admin' ? 'tag-purple' : 'tag-green']">
-                  {{ roleText[user.role as keyof typeof roleText] }}
+                <span :class="['tag', getUserRoleClass(user.userType)]">
+                  {{ roleText[user.userType as keyof typeof roleText] }}
                 </span>
               </td>
               <td class="table-cell">
-                <span :class="['tag', user.status === 'active' ? 'tag-success' : 'tag-danger']">
+                <span :class="['tag', getUserStatusClass(user.status)]">
                   {{ statusText[user.status as keyof typeof statusText] }}
                 </span>
               </td>
-              <td class="table-cell">{{ formatDate(user.createTime) }}</td>
-              <td class="table-cell">{{ user.fansCount }}</td>
-              <td class="table-cell">{{ user.worksCount }}</td>
+              <td class="table-cell">{{ formatDate(user.registerTime) }}</td>
+              <td class="table-cell">{{ user.followerCount }}</td>
+              <td class="table-cell">{{ user.workCount }}</td>
               <td class="table-cell operation-cell">
                 <div class="operation-buttons">
-                  <button 
-                    class="btn btn-icon btn-danger"
-                    @click="handleDelete(user)"
-                    title="删除用户"
-                  >
-                    <i class="el-icon-delete"></i>
-                    <span class="btn-text">删除</span>
-                  </button>
                   <button 
                     class="btn btn-icon"
                     :class="user.status === 'active' ? 'btn-orange' : 'btn-success'"
                     @click="handleStatusToggle(user)"
                     :title="user.status === 'active' ? '禁用用户' : '启用用户'"
+                    :disabled="loading"
                   >
                     <i :class="user.status === 'active' ? 'el-icon-lock' : 'el-icon-unlock'"></i>
                     <span class="btn-text">{{ user.status === 'active' ? '禁用' : '启用' }}</span>
@@ -169,18 +218,11 @@
                 </div>
               </td>
             </tr>
-            <tr v-if="userList.length === 0" class="empty-row">
-              <td colspan="11" class="empty-cell">
-                <div class="empty-state">
-                  <i class="fa fa-user-o empty-icon"></i>
-                  <p class="empty-text">暂无用户数据</p>
-                </div>
-              </td>
-            </tr>
           </tbody>
         </table>
       </div>
 
+      <!-- 分页控件 -->
       <div class="pagination-container">
         <div class="pagination-info">
           <span class="pagination-text">
@@ -192,9 +234,8 @@
         <div class="pagination-controls">
           <button
             class="pagination-btn"
-            :disabled="currentPage === 1"
+            :disabled="currentPage === 1 || loading"
             @click="changePage(currentPage - 1)"
-            :class="{ 'pagination-btn-disabled': currentPage === 1 }"
             title="上一页"
           >
             <i class="el-icon-arrow-left"></i>
@@ -207,15 +248,15 @@
               class="pagination-number-btn"
               :class="{ 'pagination-btn-active': p === currentPage }"
               @click="changePage(p)"
+              :disabled="loading"
             >
               {{ p }}
             </button>
           </div>
           <button
             class="pagination-btn"
-            :disabled="currentPage === totalPages"
+            :disabled="currentPage === totalPages || loading"
             @click="changePage(currentPage + 1)"
-            :class="{ 'pagination-btn-disabled': currentPage === totalPages }"
             title="下一页"
           >
             <span class="pagination-btn-text">下一页</span>
@@ -227,183 +268,286 @@
   </section>
 </template>
 
+
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/message-box/style/css';
 
-/* ---------------- 类型定义 ---------------- */
+/* ---------------- 类型定义（严格匹配接口） ---------------- */
 interface User {
-  id: string;
-  avatar?: string;
-  nickname: string;
-  username: string;
-  gender: 'male' | 'female' | 'unknown';
-  role: 'admin' | 'user';
-  status: 'active' | 'banned';
-  createTime: string;
-  fansCount: number;
-  worksCount: number;
+  id: number;                // 前端使用的数字ID
+  avatarUrl: string;         // 头像URL，确保有默认值
+  username: string;          // 用户名
+  phone: string;             // 手机号
+  gender: string;            // 性别，后端可能返回多种值，使用string更灵活
+  userType: string;          // 用户类型
+  status: string;            // 用户状态
+  registerTime: string;      // 注册时间
+  followerCount: number;     // 粉丝数
+  workCount: number;         // 作品数
+  loginTime: string;         // 登录/活跃时间
+  updateTime?: string;       // 设为可选属性，因为后端可能不返回
 }
 
 interface FilterParams {
-  nickname: string;
+  username: string;          // 用户名筛选
   gender: '' | 'male' | 'female' | 'unknown';
-  status: '' | 'active' | 'banned';
-  role: '' | 'admin' | 'user';
-  fansRange: '' | '0-100' | '101-500' | '51+';
-  worksRange: '' | '0-10' | '11-50' | '51+';
+  followerCountMin: number | '';  // 最小粉丝数
+  followerCountMax: number | '';  // 最大粉丝数
+  workCountMin: number | '';      // 最小作品数
+  workCountMax: number | '';      // 最大作品数
+  userState: '' | 'active' | 'disabled';  // 用户状态
+  user_type: '' | 'admin' | 'user';       // 用户类型
+}
+
+interface UpdateStatusRequest {
+  state: 'active' | 'disabled';  // 目标状态
+  operator?: string;             // 操作人ID（可选）
+  remark?: string;               // 操作备注（可选）
+}
+
+interface Request {
+  code: number;
+  data: Data;
+  msg: string;
+  [property: string]: any;
+}
+
+interface Data {
+  pagination: Pagination;
+  users: UserRaw[];
+  [property: string]: any;
+}
+
+interface Pagination {
+  hasMore: boolean;
+  page: number;
+  pageSize: number;
+  total: number;
+  [property: string]: any;
+}
+
+interface UserRaw {
+  activeTime?: string;
+  avatar?: string;
+  createTime?: string;
+  followerCount?: number;
+  gender?: string;
+  phone?: string;
+  userId?: string;
+  username?: string;
+  userState?: string;
+  userType?: string;
+  workCount?: number;
+  [property: string]: any;
 }
 
 /* ---------------- 常量定义 ---------------- */
 const defaultAvatar = 'https://via.placeholder.com/120/cccccc/666666?text=头像';
-const statusText = { active: '正常', banned: '禁用' } as const;
+const API_BASE_URL = 'http://localhost:8080';  // 后端接口基础地址
+
+// 文本映射
+const statusText = { active: '正常', disabled: '禁用' } as const;
 const roleText = { admin: '管理员', user: '普通用户' } as const;
 const genderText = { male: '男', female: '女', unknown: '未知' } as const;
 
 /* ---------------- 响应式数据 ---------------- */
 const filters = ref<FilterParams>({
-  nickname: '',
+  username: '',
   gender: '',
-  status: '',
-  role: '',
-  fansRange: '',
-  worksRange: ''
+  followerCountMin: '',
+  followerCountMax: '',
+  workCountMin: '',
+  workCountMax: '',
+  userState: '',
+  user_type: ''
 });
 
-const rawUserList = ref<User[]>([
-  {
-    id: '1',
-    avatar: 'https://via.placeholder.com/120/4096ff/ffffff?text=用户1',
-    nickname: '测试用户1',
-    username: 'test1',
-    gender: 'male',
-    role: 'admin',
-    status: 'active',
-    createTime: new Date().toISOString(),
-    fansCount: 88,
-    worksCount: 12
-  },
-  {
-    id: '2',
-    avatar: 'https://via.placeholder.com/120/52c41a/ffffff?text=用户2',
-    nickname: '测试用户2',
-    username: 'test2',
-    gender: 'female',
-    role: 'user',
-    status: 'banned',
-    createTime: new Date().toISOString(),
-    fansCount: 256,
-    worksCount: 34
-  },
-  {
-    id: '3',
-    avatar: 'https://via.placeholder.com/120/f73164/ffffff?text=用户3',
-    nickname: '测试用户3',
-    username: 'test3',
-    gender: 'unknown',
-    role: 'user',
-    status: 'active',
-    createTime: new Date().toISOString(),
-    fansCount: 600,
-    worksCount: 55
-  },
-  {
-    id: '4',
-    avatar: 'https://via.placeholder.com/120/722ed1/ffffff?text=用户4',
-    nickname: '测试用户4',
-    username: 'test4',
-    gender: 'male',
-    role: 'user',
-    status: 'active',
-    createTime: new Date().toISOString(),
-    fansCount: 120,
-    worksCount: 8
-  },
-  {
-    id: '5',
-    avatar: 'https://via.placeholder.com/120/1890ff/ffffff?text=用户5',
-    nickname: '测试用户5',
-    username: 'test5',
-    gender: 'female',
-    role: 'admin',
-    status: 'banned',
-    createTime: new Date().toISOString(),
-    fansCount: 800,
-    worksCount: 99
-  }
-]);
-
+const userList = ref<User[]>([]);
+const total = ref(0);
 const currentPage = ref(1);
-const pageSize = ref(3);
-const total = ref(rawUserList.value.length);
+const pageSize = ref(10);
+const loading = ref(false);
+
+/* ---------------- 计算属性 ---------------- */
 const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
 const pageList = computed(() => Array.from({ length: totalPages.value }, (_, i) => i + 1));
-
-const userList = computed(() => {
-  let filtered = rawUserList.value.filter(user => {
-    if (filters.value.nickname && !user.nickname.includes(filters.value.nickname)) return false;
-    if (filters.value.gender && user.gender !== filters.value.gender) return false;
-    if (filters.value.status && user.status !== filters.value.status) return false;
-    if (filters.value.role && user.role !== filters.value.role) return false;
-    
-    if (filters.value.fansRange) {
-      const [min, max] = filters.value.fansRange.split('-');
-      if (min === '0' && max === '100' && (user.fansCount < 0 || user.fansCount > 100)) return false;
-      if (min === '101' && max === '500' && (user.fansCount < 101 || user.fansCount > 500)) return false;
-      if (min === '51+' && user.fansCount < 51) return false;
-    }
-    
-    if (filters.value.worksRange) {
-      const [min, max] = filters.value.worksRange.split('-');
-      if (min === '0' && max === '10' && (user.worksCount < 0 || user.worksCount > 10)) return false;
-      if (min === '11' && max === '50' && (user.worksCount < 11 || user.worksCount > 50)) return false;
-      if (min === '51+' && user.worksCount < 51) return false;
-    }
-    return true;
-  });
-  
-  total.value = filtered.length;
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return filtered.slice(start, end);
-});
 
 /* ---------------- 工具函数 ---------------- */
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
-  return date.toLocaleDateString('zh-CN', {
+  return date.toLocaleString('zh-CN', {
     year: 'numeric',
     month: '2-digit',
-    day: '2-digit'
-  }) + ' ' + date.toLocaleTimeString('zh-CN', {
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit'
   });
 };
 
-/* ---------------- 核心交互函数 ---------------- */
-const handleFilter = () => {
-  currentPage.value = 1;
-  ElMessage({
-    message: '筛选成功',
-    type: 'success',
-    duration: 1500
-  });
+const getUserGenderClass = (gender: string) => {
+  switch(gender) {
+    case 'male': return 'tag-blue';
+    case 'female': return 'tag-pink';
+    default: return 'tag-gray';
+  }
 };
 
+const getUserRoleClass = (role: string) => {
+  return role === 'admin' ? 'tag-purple' : 'tag-green';
+};
+
+const getUserStatusClass = (status: string) => {
+  return status === 'active' ? 'tag-success' : 'tag-danger';
+};
+
+/* ---------------- 接口请求函数 ---------------- */
+const fetchUserList = async () => {
+  loading.value = true;
+  try {
+    const params = new URLSearchParams();
+    
+    // 添加筛选和分页参数（保持不变）
+    if (filters.value.username) params.append('username', filters.value.username);
+    if (filters.value.gender) params.append('gender', filters.value.gender);
+    if (filters.value.followerCountMin) params.append('followerCountMin', filters.value.followerCountMin.toString());
+    if (filters.value.followerCountMax) params.append('followerCountMax', filters.value.followerCountMax.toString());
+    if (filters.value.workCountMin) params.append('workCountMin', filters.value.workCountMin.toString());
+    if (filters.value.workCountMax) params.append('workCountMax', filters.value.workCountMax.toString());
+    if (filters.value.userState) params.append('userState', filters.value.userState);
+    if (filters.value.user_type) params.append('user_type', filters.value.user_type);
+    
+    params.append('page', currentPage.value.toString());
+    params.append('pageSize', pageSize.value.toString());
+
+    const response = await fetch(`${API_BASE_URL}/admin/management/users?${params.toString()}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      }
+    });
+
+    if (!response.ok) throw new Error(`HTTP错误：${response.status}`);
+
+    // 重点调整：根据新的接口结构解析数据
+    const result: Request = await response.json();
+     if (result.code === 200) {
+    // 从data中获取用户列表并正确映射
+    userList.value = result.data.users.map(user => ({
+      id: user.userId ? Number(user.userId) : 0,
+      avatarUrl: user.avatar || defaultAvatar,
+      username: user.username || '',
+      phone: user.phone || '',
+      gender: user.gender || 'unknown',
+      userType: user.userType || 'user',
+      status: user.userState || 'active',
+      registerTime: user.createTime || '',
+      followerCount: user.followerCount || 0,
+      workCount: user.workCount || 0,
+      loginTime: user.activeTime || '',
+      // 为可选属性提供默认值或直接忽略
+      updateTime: user.updateTime || ''
+    }));
+      
+      // 处理分页信息
+      total.value = result.data.pagination.total;
+      currentPage.value = result.data.pagination.page;
+      pageSize.value = result.data.pagination.pageSize;
+    } else {
+      ElMessage.error(result.msg || '获取用户列表失败');
+    }
+  } catch (error) {
+    console.error('获取用户列表失败：', error);
+    ElMessage.error('网络错误，无法连接到服务器');
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 定义与后端匹配的操作结果接口
+interface UpdateUserStatusResponse {
+  code: number;         // 状态码
+  msg: string;          // 说明信息
+  data: {
+    userId: number;     // 目标用户ID
+    oldState?: string;  // 旧状态（可选）
+    newState: string;   // 新状态（必须）
+    operateTime: string;// 操作时间（后端生成）
+    operator?: number;  // 操作人（可选）
+  };
+  [property: string]: any;
+}
+
+// 修改updateUserStatus函数以匹配新的响应格式
+const updateUserStatus = async (userId: number, newState: 'active' | 'disabled') => {
+  loading.value = true;
+  try {
+    const requestBody: UpdateStatusRequest = {
+      state: newState,
+      operator: localStorage.getItem('userId') || 'system',
+      remark: newState === 'disabled' ? '管理员手动禁用' : '管理员手动启用'
+    };
+
+    const response = await fetch(`${API_BASE_URL}/admin/management/users/${userId}/state`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+      body: JSON.stringify(requestBody)
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP错误：${response.status}`);
+    }
+
+    // 按照新的响应格式解析数据
+    const result: UpdateUserStatusResponse = await response.json();
+    
+    // 检查业务状态码（通常code为0或200表示成功）
+    if (result.code === 200 || result.code === 0) {
+      // 可以使用返回的data信息进行额外处理
+      console.log(`用户${result.data.userId}状态已更新为${result.data.newState}`);
+      ElMessage.success(result.msg || '状态更新成功');
+      return true;
+    } else {
+      ElMessage.error(result.msg || '状态更新失败');
+      return false;
+    }
+  } catch (error) {
+    console.error('更新用户状态失败：', error);
+    ElMessage.error('网络错误，无法更新用户状态');
+    return false;
+  } finally {
+    loading.value = false;
+  }
+};
+
+/* ---------------- 交互事件处理 ---------------- */
+// 执行筛选
+const handleFilter = () => {
+  currentPage.value = 1; // 筛选后重置到第一页
+  fetchUserList();
+};
+
+// 重置筛选条件
 const resetFilter = () => {
   filters.value = {
-    nickname: '',
+    username: '',
     gender: '',
-    status: '',
-    role: '',
-    fansRange: '',
-    worksRange: ''
+    followerCountMin: '',
+    followerCountMax: '',
+    workCountMin: '',
+    workCountMax: '',
+    userState: '',
+    user_type: ''
   };
   currentPage.value = 1;
+  fetchUserList();
   ElMessage({
     message: '筛选条件已重置',
     type: 'info',
@@ -411,54 +555,22 @@ const resetFilter = () => {
   });
 };
 
+// 切换分页
 const changePage = (page: number) => {
-  if (page < 1 || page > totalPages.value) return;
+  if (page < 1 || page > totalPages.value || loading.value) return;
   currentPage.value = page;
-  ElMessage({
-    message: `已切换到第 ${page} 页`,
-    type: 'info',
-    duration: 1000
-  });
+  fetchUserList();
 };
 
-const handleDelete = async (user: User) => {
-  try {
-    await ElMessageBox.confirm(
-      `确定要删除用户【${user.nickname}】吗？此操作不可恢复！`,
-      '删除确认',
-      {
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }
-    );
-    
-    rawUserList.value = rawUserList.value.filter(u => u.id !== user.id);
-    if (userList.value.length === 0 && currentPage.value > 1) {
-      currentPage.value -= 1;
-    }
-    
-    ElMessage({
-      message: `用户【${user.nickname}】已删除`,
-      type: 'success',
-      duration: 1500
-    });
-  } catch (error) {
-    ElMessage({
-      message: '已取消删除',
-      type: 'info',
-      duration: 1500
-    });
-  }
-};
-
+// 切换用户状态（启用/禁用）
 const handleStatusToggle = async (user: User) => {
-  const newStatus = user.status === 'active' ? 'banned' : 'active';
-  const actionText = newStatus === 'active' ? '启用' : '禁用';
+  const newState = user.status === 'active' ? 'disabled' : 'active';
+  const actionText = newState === 'active' ? '启用' : '禁用';
   
   try {
+    // 显示确认对话框
     await ElMessageBox.confirm(
-      `确定要${actionText}用户【${user.nickname}】吗？`,
+      `确定要${actionText}用户【${user.username}】吗？`,
       `${actionText}确认`,
       {
         confirmButtonText: '确定',
@@ -467,17 +579,14 @@ const handleStatusToggle = async (user: User) => {
       }
     );
     
-    const index = rawUserList.value.findIndex(u => u.id === user.id);
-    if (index !== -1) {
-      rawUserList.value[index].status = newStatus;
+    // 调用接口更新状态
+    const success = await updateUserStatus(user.id, newState);
+    if (success) {
+      // 重新获取列表刷新数据
+      fetchUserList();
     }
-    
-    ElMessage({
-      message: `用户【${user.nickname}】已${actionText}`,
-      type: 'success',
-      duration: 1500
-    });
   } catch (error) {
+    // 用户取消操作时触发
     ElMessage({
       message: `已取消${actionText}`,
       type: 'info',
@@ -486,10 +595,14 @@ const handleStatusToggle = async (user: User) => {
   }
 };
 
+/* ---------------- 页面初始化 ---------------- */
 onMounted(() => {
-  console.log('页面初始化完成，交互功能已就绪');
+  // 页面加载时获取用户列表
+  fetchUserList();
 });
 </script>
+
+
 
 <style scoped>
 :root {
