@@ -6,10 +6,11 @@
     "miniprogram"   
   ],
   "scripts": {
-    "dev:admin": "npm run dev -w admin-web",  
-    "dev:mini": "npm run dev -w miniprogram", 
+    "dev": "npm run dev:admin", 
+    "dev:admin": "npm run dev -w admin-web",
+    "dev:mini": "npm run dev -w miniprogram",
     "build:admin": "npm run build -w admin-web",
-    "lint": "eslint ."  
+    "lint": "eslint ."
   },
   "devDependencies": {
 

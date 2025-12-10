@@ -1,190 +1,179 @@
 <template>
-  <section id="user-management" class="fade-in">
-    <!-- 顶部标题 - 统一作品管理页面风格 -->
-    <div class="mb-6">
-      <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark">用户管理</h2>
-      <p class="text-dark-2 mt-1">查询、管理系统所有用户信息</p>
+  <section id="user-management" class="user-management-container">
+    <div class="page-header">
+      <div class="header-content">
+        <h1 class="page-title">用户管理</h1>
+        <p class="page-desc">管理平台所有用户账号信息、权限及状态</p>
+      </div>
     </div>
 
-    <!-- 搜索和筛选 - 统一卡片样式 -->
-    <div class="bg-white rounded-lg p-4 mb-6 card-shadow">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <!-- 筛选条件区域 - 优化布局 -->
-        <div class="flex flex-col sm:flex-row gap-4 flex-wrap">
-          <!-- 第一行：三个条件 -->
-          <div class="relative filter-item">
-            <input
-              type="text"
-              placeholder="搜索昵称"
-              class="pl-10 pr-4 py-2 border border-light-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary w-full sm:w-64"
-              v-model="filters.nickname"
-            />
-            <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-2"></i>
+    <div class="filter-card card-shadow">
+      <div class="filter-header">
+        <h3 class="filter-title">筛选条件</h3>
+      </div>
+      <div class="filter-body">
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label class="filter-label">昵称搜索</label>
+            <div class="filter-input-wrapper">
+              <i class="fa fa-search input-icon"></i>
+              <input
+                type="text"
+                v-model="filters.nickname"
+                placeholder="请输入用户昵称"
+                class="filter-input"
+              >
+            </div>
           </div>
-
-          <div class="filter-item">
-            <select
-              v-model="filters.gender"
-              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
-            >
-              <option value="">所有性别</option>
-              <option value="male">男</option>
-              <option value="female">女</option>
-              <option value="unknown">未知</option>
-            </select>
+          <div class="filter-group">
+            <label class="filter-label">性别</label>
+            <div class="select-wrapper">
+              <select v-model="filters.gender" class="custom-select">
+                <option value="">全部</option>
+                <option value="male">男</option>
+                <option value="female">女</option>
+                <option value="unknown">未知</option>
+              </select>
+            </div>
           </div>
-
-          <div class="filter-item">
-            <select
-              v-model="filters.status"
-              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
-            >
-              <option value="">所有状态</option>
-              <option value="active">正常</option>
-              <option value="banned">禁用</option>
-            </select>
+          <div class="filter-group">
+            <label class="filter-label">状态</label>
+            <div class="select-wrapper">
+              <select v-model="filters.status" class="custom-select">
+                <option value="">全部</option>
+                <option value="active">正常</option>
+                <option value="banned">禁用</option>
+              </select>
+            </div>
           </div>
-
-          <!-- 第二行：3个条件 -->
-          <div class="filter-item">
-            <select
-              v-model="filters.role"
-              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
-            >
-              <option value="">所有角色</option>
-              <option value="admin">管理员</option>
-              <option value="user">普通用户</option>
-            </select>
+          <div class="filter-group">
+            <label class="filter-label">角色</label>
+            <div class="select-wrapper">
+              <select v-model="filters.role" class="custom-select">
+                <option value="">全部</option>
+                <option value="admin">管理员</option>
+                <option value="user">普通用户</option>
+              </select>
+            </div>
           </div>
-
-          <div class="filter-item">
-            <select
-              v-model="filters.fansRange"
-              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
-            >
-              <option value="">所有粉丝数</option>
-              <option value="0-100">粉丝数：0-100</option>
-              <option value="101-500">粉丝数：101-500</option>
-              <option value="501-1000">粉丝数：501-1000</option>
-              <option value="1001+">粉丝数：1001+</option>
-            </select>
+          <div class="filter-group">
+            <label class="filter-label">粉丝数范围</label>
+            <div class="select-wrapper">
+              <select v-model="filters.fansRange" class="custom-select">
+                <option value="">全部</option>
+                <option value="0-100">0-100</option>
+                <option value="101-500">101-500</option>
+                <option value="51+">501+</option>
+              </select>
+            </div>
           </div>
-
-          <div class="filter-item">
-            <select
-              v-model="filters.worksRange"
-              class="border border-light-2 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-white w-full sm:w-64"
-            >
-              <option value="">所有作品数</option>
-              <option value="0-10">作品数：0-10</option>
-              <option value="11-50">作品数：11-50</option>
-              <option value="51+">作品数：51+</option>
-            </select>
+          <div class="filter-group">
+            <label class="filter-label">作品数范围</label>
+            <div class="select-wrapper">
+              <select v-model="filters.worksRange" class="custom-select">
+                <option value="">全部</option>
+                <option value="0-10">0-10</option>
+                <option value="11-50">11-50</option>
+                <option value="51+">501+</option>
+              </select>
+            </div>
           </div>
         </div>
-
-        <div class="flex gap-3">
-          <button
-            class="px-4 py-2 border border-light-2 rounded-lg text-dark-2 hover:bg-light-1 btn-transition"
-            @click="handleFilter"
-          >
-            <i class="fa fa-filter mr-1"></i> 筛选
+        <div class="filter-actions">
+          <button class="btn btn-primary" @click="handleFilter">
+            <i class="fa fa-search"></i> 筛选
           </button>
-          <button
-            class="px-4 py-2 border border-light-2 rounded-lg text-dark-2 hover:bg-light-1 btn-transition"
-            @click="resetFilter"
-          >
-            <i class="fa fa-refresh mr-1"></i> 重置
+          <button class="btn btn-outline" @click="resetFilter">
+            <i class="fa fa-refresh"></i> 重置
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 用户列表 - 统一作品管理页面表格样式 -->
-    <div class="bg-white rounded-lg card-shadow overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="min-w-full">
+    <div class="list-card card-shadow">
+      <div class="list-header">
+        <h3 class="list-title">用户列表</h3>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
           <thead>
-            <tr class="bg-light-1">
-              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider w-12">
-                <input type="checkbox" class="rounded text-primary focus:ring-primary" />
-              </th>
-              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">用户信息</th>
-              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">基本资料</th>
-              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">数据统计</th>
-              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">账号状态</th>
-              <th class="py-3 px-4 text-left text-xs font-medium text-dark-2 uppercase tracking-wider">操作</th>
+            <tr class="table-header-row">
+              <th>ID</th>
+              <th>头像</th>
+              <th>昵称</th>
+              <th>账号</th>
+              <th>性别</th>
+              <th>角色</th>
+              <th>状态</th>
+              <th>注册时间</th>
+              <th>粉丝数</th>
+              <th>作品数</th>
+              <th>操作</th>
             </tr>
           </thead>
-
-          <tbody class="divide-y divide-light-2">
-            <tr
-              v-for="u in userList"
-              :key="u.id"
-              class="table-hover-row transition-colors"
+          <tbody>
+            <!-- 核心：颜色分块 - 奇偶行不同背景色 -->
+            <tr 
+              v-for="(user, index) in userList" 
+              :key="user.id" 
+              class="table-body-row"
+              :class="index % 2 === 0 ? 'row-block-light' : 'row-block-dark'"
             >
-              <td class="py-3 px-4">
-                <input type="checkbox" class="rounded text-primary focus:ring-primary" />
+              <td class="table-cell">{{ user.id }}</td>
+              <td class="table-cell">
+                <img 
+                  :src="user.avatar || defaultAvatar" 
+                  alt="头像" 
+                  class="avatar"
+                >
               </td>
-              <td class="py-3 px-4">
-                <div class="flex items-center">
-                  <img :src="u.avatar || defaultAvatar" alt="avatar" class="w-10 h-10 rounded mr-3 object-cover" />
-                  <div>
-                    <p class="font-medium text-dark">{{ u.nickname }}</p>
-                    <p class="text-xs text-dark-2">#{{ u.id }}</p>
-                  </div>
+              <td class="table-cell">{{ user.nickname }}</td>
+              <td class="table-cell">{{ user.username }}</td>
+              <td class="table-cell">
+                <span :class="['tag', user.gender === 'male' ? 'tag-blue' : user.gender === 'female' ? 'tag-pink' : 'tag-gray']">
+                  {{ genderText[(user.gender || 'unknown') as keyof typeof genderText] }}
+                </span>
+              </td>
+              <td class="table-cell">
+                <span :class="['tag', user.role === 'admin' ? 'tag-purple' : 'tag-green']">
+                  {{ roleText[user.role as keyof typeof roleText] }}
+                </span>
+              </td>
+              <td class="table-cell">
+                <span :class="['tag', user.status === 'active' ? 'tag-success' : 'tag-danger']">
+                  {{ statusText[user.status as keyof typeof statusText] }}
+                </span>
+              </td>
+              <td class="table-cell">{{ formatDate(user.createTime) }}</td>
+              <td class="table-cell">{{ user.fansCount }}</td>
+              <td class="table-cell">{{ user.worksCount }}</td>
+              <td class="table-cell operation-cell">
+                <div class="operation-buttons">
+                  <button 
+                    class="btn btn-icon btn-danger"
+                    @click="handleDelete(user)"
+                    title="删除用户"
+                  >
+                    <i class="el-icon-delete"></i>
+                    <span class="btn-text">删除</span>
+                  </button>
+                  <button 
+                    class="btn btn-icon"
+                    :class="user.status === 'active' ? 'btn-orange' : 'btn-success'"
+                    @click="handleStatusToggle(user)"
+                    :title="user.status === 'active' ? '禁用用户' : '启用用户'"
+                  >
+                    <i :class="user.status === 'active' ? 'el-icon-lock' : 'el-icon-unlock'"></i>
+                    <span class="btn-text">{{ user.status === 'active' ? '禁用' : '启用' }}</span>
+                  </button>
                 </div>
               </td>
-              <td class="py-3 px-4 text-sm">
-                <p>电话: {{ u.phone || '-' }}</p>
-                <p>性别: {{ genderText[u.gender || 'unknown'] }}</p>
-                <p>注册时间: {{ formatDate(u.createTime) }}</p>
-              </td>
-              <td class="py-3 px-4 text-sm text-dark-2">
-                <p>粉丝数: {{ u.fansCount }}</p>
-                <p>作品数: {{ u.worksCount }}</p>
-                <p>活跃时间: {{ u.lastActiveTime ? formatDate(u.lastActiveTime) : '从未活跃' }}</p>
-              </td>
-              <td class="py-3 px-4">
-                <span
-                  class="px-2 py-1 text-xs rounded-full"
-                  :class="statusBadge[u.status]"
-                >
-                  {{ statusText[u.status] }}
-                </span>
-                <p class="text-xs text-dark-2 mt-1">{{ roleText[u.role] }}</p>
-              </td>
-              <td class="py-3 px-4">
-                <div class="flex space-x-2">
-                  <button
-                    class="text-primary hover:text-secondary btn-transition"
-                    title="查看详情"
-                    @click="viewDetail(u)"
-                  >
-                    <i class="fa fa-eye"></i>
-                  </button>
-                  <button
-                    class="text-warning hover:text-warning/80 btn-transition"
-                    title="编辑用户"
-                    @click="openEditDialog(u)"
-                  >
-                    <i class="fa fa-pencil"></i>
-                  </button>
-                  <button
-                    class="text-danger hover:text-danger/80 btn-transition"
-                    title="删除用户"
-                    @click="deleteUser(u)"
-                  >
-                    <i class="fa fa-trash"></i>
-                  </button>
-                  <button
-                    :class="['btn-transition', u.status === 'banned' ? 'text-success hover:text-success/80' : 'text-warning hover:text-warning/80']"
-                    title="更改状态"
-                    @click="toggleStatus(u)"
-                  >
-                    <i :class="u.status === 'banned' ? 'fa fa-check-circle' : 'fa fa-ban'"></i>
-                    <span class="ml-1 text-xs">{{ u.status === 'banned' ? '启用' : '禁用' }}</span>
-                  </button>
+            </tr>
+            <tr v-if="userList.length === 0" class="empty-row">
+              <td colspan="11" class="empty-cell">
+                <div class="empty-state">
+                  <i class="fa fa-user-o empty-icon"></i>
+                  <p class="empty-text">暂无用户数据</p>
                 </div>
               </td>
             </tr>
@@ -192,32 +181,45 @@
         </table>
       </div>
 
-      <!-- 分页 - 统一作品管理页面分页样式 -->
-      <div class="px-6 py-4 border-t border-light-2 flex items-center justify-between">
-        <div class="text-sm text-dark-2">显示 1 到 {{ userList.length }} 条，共 {{ total }} 条</div>
-        <div class="flex space-x-1">
+      <div class="pagination-container">
+        <div class="pagination-info">
+          <span class="pagination-text">
+            共 <strong>{{ total }}</strong> 条数据，当前显示第 
+            <strong>{{ userList.length > 0 ? (currentPage - 1) * pageSize + 1 : 0 }}</strong> 
+            至 <strong>{{ Math.min(currentPage * pageSize, total) }}</strong> 条
+          </span>
+        </div>
+        <div class="pagination-controls">
           <button
-            class="w-9 h-9 flex items-center justify-center rounded border border-light-2 text-dark hover:border-primary hover:text-primary transition"
+            class="pagination-btn"
             :disabled="currentPage === 1"
-            @click="goPage(currentPage - 1)"
+            @click="changePage(currentPage - 1)"
+            :class="{ 'pagination-btn-disabled': currentPage === 1 }"
+            title="上一页"
           >
-            <i class="fa fa-angle-left"></i>
+            <i class="el-icon-arrow-left"></i>
+            <span class="pagination-btn-text">上一页</span>
           </button>
+          <div class="pagination-numbers">
+            <button
+              v-for="p in pageList"
+              :key="p"
+              class="pagination-number-btn"
+              :class="{ 'pagination-btn-active': p === currentPage }"
+              @click="changePage(p)"
+            >
+              {{ p }}
+            </button>
+          </div>
           <button
-            v-for="p in pages"
-            :key="p"
-            class="w-9 h-9 flex items-center justify-center rounded border border-light-2 text-dark hover:border-primary hover:text-primary transition"
-            :class="{ 'bg-primary text-white': p === currentPage }"
-            @click="goPage(p)"
+            class="pagination-btn"
+            :disabled="currentPage === totalPages"
+            @click="changePage(currentPage + 1)"
+            :class="{ 'pagination-btn-disabled': currentPage === totalPages }"
+            title="下一页"
           >
-            {{ p }}
-          </button>
-          <button
-            class="w-9 h-9 flex items-center justify-center rounded border border-light-2 text-dark hover:border-primary hover:text-primary transition"
-            :disabled="currentPage === pages.length"
-            @click="goPage(currentPage + 1)"
-          >
-            <i class="fa fa-angle-right"></i>
+            <span class="pagination-btn-text">下一页</span>
+            <i class="el-icon-arrow-right"></i>
           </button>
         </div>
       </div>
@@ -226,51 +228,39 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-// 1. 手动引入 Element Plus 完整样式，解决图标样式缺失
-import 'element-plus/dist/index.css';
+import { ref, reactive, computed, onMounted } from 'vue';
+import { ElMessageBox, ElMessage } from 'element-plus';
+import 'element-plus/es/components/message/style/css';
+import 'element-plus/es/components/message-box/style/css';
 
-/* ---------------- 用户类型定义 ---------------- */
-interface UserItem {
+/* ---------------- 类型定义 ---------------- */
+interface User {
   id: string;
-  username: string;
-  nickname: string;
-  email: string;
-  phone?: string;
   avatar?: string;
-  role: 'admin' | 'editor' | 'user' | 'guest';
-  status: 'active' | 'normal' | 'inactive' | 'banned';
-  gender?: 'male' | 'female' | 'unknown';
+  nickname: string;
+  username: string;
+  gender: 'male' | 'female' | 'unknown';
+  role: 'admin' | 'user';
+  status: 'active' | 'banned';
   createTime: string;
-  lastActiveTime?: string;
   fansCount: number;
   worksCount: number;
-  ip?: string;
 }
 
-/* ---------------- 筛选条件类型 ---------------- */
 interface FilterParams {
   nickname: string;
   gender: '' | 'male' | 'female' | 'unknown';
   status: '' | 'active' | 'banned';
   role: '' | 'admin' | 'user';
-  fansRange: '' | '0-100' | '101-500' | '51+' | '501-1000' | '1001+';
+  fansRange: '' | '0-100' | '101-500' | '51+';
   worksRange: '' | '0-10' | '11-50' | '51+';
 }
 
-/* ---------------- 常量定义 - 统一色彩体系 ---------------- */
+/* ---------------- 常量定义 ---------------- */
 const defaultAvatar = 'https://via.placeholder.com/120/cccccc/666666?text=头像';
-const statusText = { active: '正常', normal: '普通', inactive: '不活跃', banned: '禁用' };
-const roleText = { admin: '管理员', editor: '编辑', user: '普通用户', guest: '访客' };
-const genderText = { male: '男', female: '女', unknown: '未知' };
-// 2. 统一状态徽章样式（与作品管理页面一致）
-const statusBadge = {
-  active: 'bg-success/10 text-success',
-  normal: 'bg-warning/10 text-warning',
-  inactive: 'bg-light-2 text-dark-2',
-  banned: 'bg-danger/10 text-danger'
-};
+const statusText = { active: '正常', banned: '禁用' } as const;
+const roleText = { admin: '管理员', user: '普通用户' } as const;
+const genderText = { male: '男', female: '女', unknown: '未知' } as const;
 
 /* ---------------- 响应式数据 ---------------- */
 const filters = ref<FilterParams>({
@@ -281,123 +271,126 @@ const filters = ref<FilterParams>({
   fansRange: '',
   worksRange: ''
 });
-const userList = ref<UserItem[]>([]);
-const total = ref(0);
+
+const rawUserList = ref<User[]>([
+  {
+    id: '1',
+    avatar: 'https://via.placeholder.com/120/4096ff/ffffff?text=用户1',
+    nickname: '测试用户1',
+    username: 'test1',
+    gender: 'male',
+    role: 'admin',
+    status: 'active',
+    createTime: new Date().toISOString(),
+    fansCount: 88,
+    worksCount: 12
+  },
+  {
+    id: '2',
+    avatar: 'https://via.placeholder.com/120/52c41a/ffffff?text=用户2',
+    nickname: '测试用户2',
+    username: 'test2',
+    gender: 'female',
+    role: 'user',
+    status: 'banned',
+    createTime: new Date().toISOString(),
+    fansCount: 256,
+    worksCount: 34
+  },
+  {
+    id: '3',
+    avatar: 'https://via.placeholder.com/120/f73164/ffffff?text=用户3',
+    nickname: '测试用户3',
+    username: 'test3',
+    gender: 'unknown',
+    role: 'user',
+    status: 'active',
+    createTime: new Date().toISOString(),
+    fansCount: 600,
+    worksCount: 55
+  },
+  {
+    id: '4',
+    avatar: 'https://via.placeholder.com/120/722ed1/ffffff?text=用户4',
+    nickname: '测试用户4',
+    username: 'test4',
+    gender: 'male',
+    role: 'user',
+    status: 'active',
+    createTime: new Date().toISOString(),
+    fansCount: 120,
+    worksCount: 8
+  },
+  {
+    id: '5',
+    avatar: 'https://via.placeholder.com/120/1890ff/ffffff?text=用户5',
+    nickname: '测试用户5',
+    username: 'test5',
+    gender: 'female',
+    role: 'admin',
+    status: 'banned',
+    createTime: new Date().toISOString(),
+    fansCount: 800,
+    worksCount: 99
+  }
+]);
+
 const currentPage = ref(1);
-const pageSize = ref(10);
-const pages = ref<number[]>([]);
-const allUsers = ref<UserItem[]>([]); // 存储所有用户用于本地筛选
+const pageSize = ref(3);
+const total = ref(rawUserList.value.length);
+const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
+const pageList = computed(() => Array.from({ length: totalPages.value }, (_, i) => i + 1));
+
+const userList = computed(() => {
+  let filtered = rawUserList.value.filter(user => {
+    if (filters.value.nickname && !user.nickname.includes(filters.value.nickname)) return false;
+    if (filters.value.gender && user.gender !== filters.value.gender) return false;
+    if (filters.value.status && user.status !== filters.value.status) return false;
+    if (filters.value.role && user.role !== filters.value.role) return false;
+    
+    if (filters.value.fansRange) {
+      const [min, max] = filters.value.fansRange.split('-');
+      if (min === '0' && max === '100' && (user.fansCount < 0 || user.fansCount > 100)) return false;
+      if (min === '101' && max === '500' && (user.fansCount < 101 || user.fansCount > 500)) return false;
+      if (min === '51+' && user.fansCount < 51) return false;
+    }
+    
+    if (filters.value.worksRange) {
+      const [min, max] = filters.value.worksRange.split('-');
+      if (min === '0' && max === '10' && (user.worksCount < 0 || user.worksCount > 10)) return false;
+      if (min === '11' && max === '50' && (user.worksCount < 11 || user.worksCount > 50)) return false;
+      if (min === '51+' && user.worksCount < 51) return false;
+    }
+    return true;
+  });
+  
+  total.value = filtered.length;
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return filtered.slice(start, end);
+});
 
 /* ---------------- 工具函数 ---------------- */
-// 格式化日期
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
   return date.toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
+  }) + ' ' + date.toLocaleTimeString('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
   });
 };
 
-// 解析范围筛选条件
-const parseRange = (range: string) => {
-  if (!range) return { min: 0, max: Infinity };
-  if (range.endsWith('+')) {
-    return { min: parseInt(range), max: Infinity };
-  }
-  const [min, max] = range.split('-').map(Number);
-  return { min, max };
-};
-
-/* ---------------- 数据处理 ---------------- */
-// 生成模拟数据
-const generateMockUsers = (count: number): UserItem[] => {
-  return Array.from({ length: count }, (_, i) => ({
-    id: `user-${i + 1}`,
-    username: `user${i + 1}`,
-    nickname: `用户${i + 1}`,
-    email: `user${i + 1}@example.com`,
-    phone: i % 5 !== 0 ? `138${Math.floor(Math.random() * 100000000)}` : undefined,
-    avatar: i % 3 !== 0 ? `https://picsum.photos/id/${1012 + i}/200/200` : undefined,
-    role: i % 10 === 0 ? 'admin' : 'user',
-    status: i % 7 === 0 ? 'banned' : 'active',
-    gender: ['male', 'female', 'unknown'][i % 3] as 'male' | 'female' | 'unknown',
-    createTime: new Date(Date.now() - Math.floor(Math.random() * 90) * 24 * 60 * 60 * 1000).toISOString(),
-    lastActiveTime: i % 5 !== 0 ? new Date(Date.now() - Math.floor(Math.random() * 7) * 24 * 60 * 60 * 1000).toISOString() : undefined,
-    fansCount: Math.floor(Math.random() * 1500),
-    worksCount: Math.floor(Math.random() * 100),
-    ip: `192.168.1.${100 + i % 100}`
-  }));
-};
-
-// 应用筛选条件
-const applyFilters = () => {
-  let filtered = [...allUsers.value];
-  
-  // 昵称筛选
-  if (filters.value.nickname) {
-    filtered = filtered.filter(u => 
-      u.nickname.toLowerCase().includes(filters.value.nickname.toLowerCase())
-    );
-  }
-  
-  // 性别筛选
-  if (filters.value.gender) {
-    filtered = filtered.filter(u => u.gender === filters.value.gender);
-  }
-  
-  // 状态筛选
-  if (filters.value.status) {
-    filtered = filtered.filter(u => u.status === filters.value.status);
-  }
-  
-  // 角色筛选
-  if (filters.value.role) {
-    filtered = filtered.filter(u => u.role === filters.value.role);
-  }
-  
-  // 粉丝数筛选
-  if (filters.value.fansRange) {
-    const { min, max } = parseRange(filters.value.fansRange);
-    filtered = filtered.filter(u => u.fansCount >= min && u.fansCount <= max);
-  }
-  
-  // 作品数筛选
-  if (filters.value.worksRange) {
-    const { min, max } = parseRange(filters.value.worksRange);
-    filtered = filtered.filter(u => u.worksCount >= min && u.worksCount <= max);
-  }
-  
-  // 分页处理
-  total.value = filtered.length;
-  const startIndex = (currentPage.value - 1) * pageSize.value;
-  userList.value = filtered.slice(startIndex, startIndex + pageSize.value);
-};
-
-/* ---------------- 方法定义 ---------------- */
-const fetchList = () => {
-  // 模拟API请求
-  allUsers.value = generateMockUsers(120);
-  applyFilters();
-  
-  // 生成页码
-  pages.value = [];
-  const totalPages = Math.ceil(total.value / pageSize.value);
-  const displayPages = Math.min(5, totalPages);
-  for (let i = 1; i <= displayPages; i++) {
-    pages.value.push(i);
-  }
-};
-
-// 3. 统一提示样式 - 添加自定义类名
+/* ---------------- 核心交互函数 ---------------- */
 const handleFilter = () => {
   currentPage.value = 1;
-  applyFilters();
   ElMessage({
-    message: '筛选条件已应用',
+    message: '筛选成功',
     type: 'success',
-    customClass: 'custom-el-message',
-    duration: 2000
+    duration: 1500
   });
 };
 
@@ -411,473 +404,785 @@ const resetFilter = () => {
     worksRange: ''
   };
   currentPage.value = 1;
-  applyFilters();
   ElMessage({
     message: '筛选条件已重置',
     type: 'info',
-    customClass: 'custom-el-message',
-    duration: 2000
+    duration: 1500
   });
 };
 
-const goPage = (p: number) => {
-  currentPage.value = p;
-  applyFilters();
-};
-
-const viewDetail = (u: UserItem) => {
+const changePage = (page: number) => {
+  if (page < 1 || page > totalPages.value) return;
+  currentPage.value = page;
   ElMessage({
-    message: `查看 ${u.nickname} 的详情`,
+    message: `已切换到第 ${page} 页`,
     type: 'info',
-    customClass: 'custom-el-message',
-    duration: 2000
+    duration: 1000
   });
 };
 
-const openEditDialog = (u: UserItem) => {
-  ElMessage({
-    message: `编辑 ${u.nickname}`,
-    type: 'info',
-    customClass: 'custom-el-message',
-    duration: 2000
-  });
-};
-
-// 4. 统一删除提示框样式
-const deleteUser = (u: UserItem) => {
-  ElMessageBox.confirm(
-    `确定删除用户 ${u.nickname}？`,
-    '提示',
-    {
-      type: 'warning',
-      customClass: 'custom-el-message-box',
-      confirmButtonText: '确认',
-      cancelButtonText: '取消'
+const handleDelete = async (user: User) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除用户【${user.nickname}】吗？此操作不可恢复！`,
+      '删除确认',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+    
+    rawUserList.value = rawUserList.value.filter(u => u.id !== user.id);
+    if (userList.value.length === 0 && currentPage.value > 1) {
+      currentPage.value -= 1;
     }
-  ).then(() => {
-    allUsers.value = allUsers.value.filter(user => user.id !== u.id);
-    applyFilters();
+    
     ElMessage({
-      message: '已删除',
+      message: `用户【${user.nickname}】已删除`,
       type: 'success',
-      customClass: 'custom-el-message',
-      duration: 2000
+      duration: 1500
     });
-  }).catch(() => {
+  } catch (error) {
     ElMessage({
-      message: '已取消',
+      message: '已取消删除',
       type: 'info',
-      customClass: 'custom-el-message',
-      duration: 2000
+      duration: 1500
     });
-  });
+  }
 };
 
-// 切换用户状态（禁用/启用）- 统一提示样式
-const toggleStatus = (u: UserItem) => {
-  const newStatus = u.status === 'banned' ? 'active' : 'banned';
+const handleStatusToggle = async (user: User) => {
+  const newStatus = user.status === 'active' ? 'banned' : 'active';
   const actionText = newStatus === 'active' ? '启用' : '禁用';
   
-  ElMessageBox.confirm(
-    `确定要${actionText}用户 ${u.nickname} 吗？`,
-    '提示',
-    {
-      type: 'warning',
-      customClass: 'custom-el-message-box',
-      confirmButtonText: '确认',
-      cancelButtonText: '取消'
+  try {
+    await ElMessageBox.confirm(
+      `确定要${actionText}用户【${user.nickname}】吗？`,
+      `${actionText}确认`,
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+    
+    const index = rawUserList.value.findIndex(u => u.id === user.id);
+    if (index !== -1) {
+      rawUserList.value[index].status = newStatus;
     }
-  ).then(() => {
-    const user = allUsers.value.find(user => user.id === u.id);
-    if (user) {
-      user.status = newStatus;
-    }
-    applyFilters();
+    
     ElMessage({
-      message: `已${actionText}用户`,
+      message: `用户【${user.nickname}】已${actionText}`,
       type: 'success',
-      customClass: 'custom-el-message',
-      duration: 2000
+      duration: 1500
     });
-  }).catch(() => {
+  } catch (error) {
     ElMessage({
-      message: '已取消操作',
+      message: `已取消${actionText}`,
       type: 'info',
-      customClass: 'custom-el-message',
-      duration: 2000
+      duration: 1500
     });
-  });
+  }
 };
 
-const openAddDialog = () => {
-  ElMessage({
-    message: '打开新增弹窗',
-    type: 'info',
-    customClass: 'custom-el-message',
-    duration: 2000
-  });
-};
-
-// 页面挂载时加载数据
-onMounted(() => fetchList());
+onMounted(() => {
+  console.log('页面初始化完成，交互功能已就绪');
+});
 </script>
 
 <style scoped>
-/* ---- 统一变量 - 与作品管理页面完全一致 ---- */
 :root {
-  --primary: #165dff;
-  --secondary: #1565c0;
-  --success: #00b42a;
-  --warning: #ff9800;
-  --danger: #f53f3f;
-  --info: #8c939d;
-  --bg: #f5f7fa;
-  --card: #ffffff;
-  --text: #1d2129;
-  --text-2: #4e5969;
-  --light-1: #f2f3f5;
-  --light-2: #e5e6eb;
-  --border: #e5e6eb;
-  --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --transition-fast: 0.2s ease;
+  --transition-normal: 0.3s ease;
+  
+  --primary-color: #165DFF;
+  --primary-light: #E8F3FF;
+  --primary-dark: #0E42CC;
+  
+  --success-color: #00B42A;
+  --success-light: #E6FFE9;
+  --warning-color: #FF7D00;
+  --warning-light: #FFF2E8;
+  --danger-color: #F53F3F;
+  --danger-light: #FFEBEB;
+  --info-color: #1890FF;
+  --info-light: #E6F7FF;
+  
+  --purple-color: #722ED1;
+  --purple-light: #F3E8FF;
+  --green-color: #00B42A;
+  --green-light: #E6FFE9;
+  --blue-color: #1890FF;
+  --blue-light: #E6F7FF;
+  --pink-color: #F73164;
+  --pink-light: #FFE6EB;
+  --orange-color: #FF7D00;
+  --orange-light: #FFF2E8;
+  --gray-color: #86909C;
+  --gray-light: #F2F3F5;
+  
+  --text-primary: #000000;
+  --text-secondary: #4E5969;
+  --text-placeholder: #86909C;
+  --border-light: #E5E6EB;
+  --border-normal: #C9CDD4;
+  --border-dark: #86909C;
+  --bg-page: #010101;
+  --bg-card: #FFFFFF;
+  --bg-hover: #F8F9FA;
+  
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
-/* ---- 通用样式 - 统一作品管理页面 ---- */
-.btn-transition {
-  transition: all 0.2s ease-in-out;
-}
-.table-hover-row:hover {
-  background-color: var(--light-1);
-}
-
-/* ---- 修复 Element Plus 提示样式冲突 - 核心解决巨大感叹号 ---- */
-:deep(.custom-el-message) {
-  min-width: 280px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
-  border-radius: 4px;
-}
-:deep(.custom-el-message .el-message__icon) {
-  font-size: 16px !important; /* 强制重置图标大小 */
-  margin-right: 8px;
-}
-:deep(.custom-el-message .el-message__content) {
-  font-size: 14px;
-  line-height: 1.5;
-}
-:deep(.custom-el-message-box) {
-  --el-message-box-width: 420px;
-  --el-message-box-border-radius: 6px;
-}
-:deep(.custom-el-message-box .el-message-box__content) {
-  font-size: 14px;
-}
-:deep(.el-icon) {
-  font-size: 1em !important; /* 统一所有 Element 图标大小 */
-}
-
-/* ---- 页面容器 - 统一作品管理页面 ---- */
-#user-management {
+.user-management-container {
   padding: 24px;
-  background: var(--bg);
+  background-color: var(--bg-page);
   min-height: calc(100vh - 60px);
 }
 
-/* ---- 标题样式 - 核心修复：改用语义化类名，彻底避免特殊字符错误 ---- */
-.title-size {
-  font-size: clamp(1.5rem, 3vw, 2rem); /* 直接写在类名里，无需转义 */
-}
-.font-bold {
-  font-weight: 700;
-}
-.text-dark {
-  color: var(--text);
-}
-.text-dark-2 {
-  color: var(--text-2);
-}
-.mb-6 {
-  margin-bottom: 1.5rem;
-}
-.mt-1 {
-  margin-top: 0.25rem;
+.card-shadow {
+  background-color: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-normal);
+  border: 1px solid var(--border-light);
+  margin-bottom: 24px;
 }
 
-/* ---- 卡片样式 - 统一 ---- */
-.bg-white {
-  background-color: var(--card);
+.card-shadow:hover {
+  box-shadow: var(--shadow-md);
 }
-.rounded-lg {
-  border-radius: 0.5rem;
+
+.page-header {
+  margin-bottom: 24px;
 }
-.p-4 {
-  padding: 1rem;
+
+.page-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin: 0 0 8px 0;
+  letter-spacing: 0.8px;
 }
-.card-shadow {
-  box-shadow: var(--shadow);
+
+.page-desc {
+  font-size: 15px;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.5;
 }
-.overflow-hidden {
+
+.filter-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-end;
+  padding-top: 20px;
+}
+
+.filter-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: all 0.2s ease;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.filter-actions .btn-primary {
+  background-color: #165DFF !important;
+  color: #ffffff !important;
+}
+.filter-actions .btn-primary:hover {
+  background-color: #0E42CC !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(22, 93, 255, 0.3);
+}
+
+.filter-actions .btn-outline {
+  background-color: #FFFFFF !important;
+  color: #165DFF !important;
+  border: 1px solid #165DFF !important;
+}
+.filter-actions .btn-outline:hover {
+  background-color: #E8F3FF !important;
+  color: #0E42CC !important;
+  border-color: #0E42CC !important;
+}
+
+.filter-actions .btn i {
+  font-size: 16px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.filter-card {
+  padding: 24px;
+  background: linear-gradient(145deg, #ffffff, #ffffff);
+}
+
+.filter-header {
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--primary-light);
+}
+
+.filter-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-title::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 20px;
+  background-color: var(--primary-color);
+  border-radius: var(--radius-sm);
+}
+
+.filter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-label {
+  font-size: 14px;
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.filter-label::after {
+  content: '*';
+  color: var(--danger-color);
+  font-size: 12px;
+}
+
+.filter-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.filter-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 16px 0 40px;
+  border: 2px solid #E5E6EB;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #1D2129;
+  background-color: #FFFFFF;
+  transition: all 0.2s ease;
+  outline: none;
+}
+.filter-input:focus {
+  border-color: #165DFF !important;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1) !important;
+}
+.filter-input::placeholder {
+  color: #86909C;
+}
+
+.select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.custom-select {
+  width: 100%;
+  height: 42px;
+  padding: 0 36px 0 16px;
+  border: 2px solid #E5E6EB;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #1D2129;
+  background-color: #FFFFFF;
+  transition: all 0.2s ease;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.custom-select:focus {
+  border-color: #165DFF !important;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1) !important;
+}
+
+.select-wrapper::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid #165DFF;
+  pointer-events: none;
+  transition: all 0.2s ease;
+}
+.select-wrapper:hover::after,
+.select-wrapper:focus-within::after {
+  border-top-color: #0E42CC;
+}
+
+.input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: #165DFF !important;
+}
+
+.list-card {
   overflow: hidden;
 }
 
-/* ---- 筛选区域布局 - 统一 ---- */
-.flex {
+.list-header {
   display: flex;
-}
-.flex-col {
-  flex-direction: column;
-}
-.md\:flex-row {
-  flex-direction: row;
-}
-.md\:items-center {
-  align-items: center;
-}
-.justify-between {
   justify-content: space-between;
-}
-.gap-4 {
-  gap: 1rem;
-}
-.gap-3 {
-  gap: 0.75rem;
-}
-.sm\:flex-row {
-  flex-direction: row;
-}
-.flex-wrap {
-  flex-wrap: wrap;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 2px solid var(--primary-light);
+  background: var(--primary-light);
 }
 
-/* ---- 筛选控件样式 - 统一 ---- */
-.relative {
-  position: relative;
-}
-.pl-10 {
-  padding-left: 2.5rem;
-}
-.pr-4 {
-  padding-right: 1rem;
-}
-.py-2 {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-.border {
-  border: 1px solid var(--light-2);
-}
-.border-light-2 {
-  border-color: var(--light-2);
-}
-.focus\:outline-none:focus {
-  outline: none;
-}
-.focus\:ring-2:focus {
-  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.3);
-}
-.focus\:ring-primary\/30:focus {
-  --tw-ring-color: rgba(22, 93, 255, 0.3);
-}
-.focus\:border-primary:focus {
-  border-color: var(--primary);
-}
-.w-full {
-  width: 100%;
-}
-.sm\:w-64 {
-  width: 16rem;
-}
-.px-4 {
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-.left-3 {
-  left: 0.75rem;
-}
-.top-1\/2 {
-  top: 50%;
-}
-.transform {
-  transform: translate(var(--tw-translate-x), var(--tw-translate-y));
-}
-.-translate-y-1\/2 {
-  --tw-translate-y: -50%;
+.list-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-/* ---- 按钮样式 - 统一 ---- */
-.px-4 {
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-.py-2 {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-.rounded-lg {
-  border-radius: 0.5rem;
-}
-.hover\:bg-light-1:hover {
-  background-color: var(--light-1);
-}
-.text-primary {
-  color: var(--primary);
-}
-.hover\:text-secondary:hover {
-  color: var(--secondary);
-}
-.text-warning {
-  color: var(--warning);
-}
-.hover\:text-warning\/80:hover {
-  color: rgba(255, 152, 0, 0.8);
-}
-.text-danger {
-  color: var(--danger);
-}
-.hover\:text-danger\/80:hover {
-  color: rgba(245, 63, 63, 0.8);
-}
-.text-success {
-  color: var(--success);
-}
-.hover\:text-success\/80:hover {
-  color: rgba(0, 180, 42, 0.8);
-}
-.mr-1 {
-  margin-right: 0.25rem;
-}
-.ml-1 {
-  margin-left: 0.25rem;
-}
-.text-xs {
-  font-size: 0.75rem;
+.list-title::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 20px;
+  background-color: var(--primary-color);
+  border-radius: var(--radius-sm);
 }
 
-/* ---- 表格样式 - 统一作品管理页面 ---- */
-.overflow-x-auto {
+.table-container {
   overflow-x: auto;
 }
-.min-w-full {
-  min-width: 100%;
-}
-.py-3 {
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-}
-.px-4 {
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-.text-left {
-  text-align: left;
-}
-.text-xs {
-  font-size: 0.75rem;
-}
-.font-medium {
-  font-weight: 500;
-}
-.uppercase {
-  text-transform: uppercase;
-}
-.tracking-wider {
-  letter-spacing: 0.05em;
-}
-.w-12 {
-  width: 3rem;
-}
-.bg-light-1 {
-  background-color: var(--light-1);
-}
-.divide-y {
-  border-bottom: 1px solid var(--light-2);
-}
-.divide-light-2 {
-  border-color: var(--light-2);
-}
-.transition-colors {
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
-}
-.object-cover {
-  object-fit: cover;
-}
-.w-10 {
-  width: 2.5rem;
-}
-.h-10 {
-  height: 2.5rem;
-}
-.rounded {
-  border-radius: 0.25rem;
-}
-.mr-3 {
-  margin-right: 0.75rem;
-}
-.text-sm {
-  font-size: 0.875rem;
-}
-.rounded-full {
-  border-radius: 9999px;
-}
-.space-x-2 {
-  gap: 0.5rem;
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
 }
 
-/* ---- 分页样式 - 统一作品管理页面 ---- */
-.px-6 {
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+/* 表头样式优化（模仿图片） */
+.table-header-row {
+  background-color: #165DFF !important;
+  color: #ffffff !important;
 }
-.py-4 {
-  padding-top: 1rem;
-  padding-bottom: 1rem;
+
+.table-header-row th {
+  padding: 16px;
+  text-align: left;
+  font-weight: 700;
+  color: #ffffff !important;
+  border-bottom: 2px solid #165DFF;
+  white-space: nowrap;
 }
-.border-t {
-  border-top: 1px solid var(--light-2);
+
+/* 核心：行颜色分块样式 */
+.row-block-light {
+  background-color: #f9fafc !important;
 }
-.items-center {
+.row-block-dark {
+  background-color: #eef1f5 !important;
+}
+
+.table-body-row {
+  transition: all var(--transition-fast);
+}
+
+.table-body-row:hover {
+  background-color: #d9f7e0 !important;
+  transform: scale(1.005);
+}
+
+.table-cell {
+  padding: 18px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-normal);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--primary-light);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: transform var(--transition-fast);
+}
+
+.avatar:hover {
+  transform: scale(1.1);
+}
+
+.tag {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: all var(--transition-fast);
+  border: 1px solid;
+}
+
+.tag-success {
+  background-color: var(--success-light);
+  color: var(--success-color);
+  border-color: var(--success-color);
+}
+
+.tag-danger {
+  background-color: var(--danger-light);
+  color: var(--danger-color);
+  border-color: var(--danger-color);
+}
+
+.tag-purple {
+  background-color: var(--purple-light);
+  color: var(--purple-color);
+  border-color: var(--purple-color);
+}
+
+.tag-green {
+  background-color: var(--green-light);
+  color: var(--green-color);
+  border-color: var(--green-color);
+}
+
+.tag-blue {
+  background-color: var(--blue-light);
+  color: var(--blue-color);
+  border-color: var(--blue-color);
+}
+
+.tag-pink {
+  background-color: var(--pink-light);
+  color: var(--pink-color);
+  border-color: var(--pink-color);
+}
+
+.tag-gray {
+  background-color: var(--gray-light);
+  color: var(--gray-color);
+  border-color: var(--gray-color);
+}
+
+.operation-cell {
+  white-space: nowrap;
+}
+
+.operation-buttons {
+  display: flex;
+  gap: 10px;
   align-items: center;
-}
-.justify-center {
   justify-content: center;
 }
-.w-9 {
-  width: 2.25rem;
-}
-.h-9 {
-  height: 2.25rem;
-}
-.hover\:border-primary:hover {
-  border-color: var(--primary);
-}
-.hover\:text-primary:hover {
-  color: var(--primary);
-}
-.bg-primary {
-  background-color: var(--primary);
-}
-.text-white {
-  color: rgb(11, 11, 11);
-}
-.space-x-1 {
-  gap: 0.25rem;
-}
-:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+
+.operation-buttons .btn-icon {
+  width: 80px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  font-size: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+  color: #FFFFFF !important;
+  gap: 4px !important;
 }
 
-/* ---- 响应式优化 ---- */
+.operation-buttons .btn-danger {
+  background-color: #F53F3F !important;
+}
+.operation-buttons .btn-orange {
+  background-color: #FF7D00 !important;
+}
+.operation-buttons .btn-success {
+  background-color: #00B42A !important;
+}
+
+.operation-buttons .btn-icon i {
+  font-family: 'element-icons' !important;
+  font-style: normal !important;
+  font-weight: normal !important;
+  font-size: 18px !important;
+  color: #FFFFFF !important;
+  display: block !important;
+}
+
+.operation-buttons .btn-text {
+  font-size: 14px !important;
+  color: #FFFFFF !important;
+}
+
+.operation-buttons .btn-danger:hover {
+  background-color: #D43737 !important;
+  transform: translateY(-1px);
+}
+.operation-buttons .btn-orange:hover {
+  background-color: #E67000 !important;
+  transform: translateY(-1px);
+}
+.operation-buttons .btn-success:hover {
+  background-color: #009A24 !important;
+  transform: translateY(-1px);
+}
+
+.empty-row {
+  height: 220px;
+}
+
+.empty-cell {
+  padding: 0;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 220px;
+  color: var(--text-placeholder);
+}
+
+.empty-icon {
+  font-size: 56px;
+  margin-bottom: 20px;
+  opacity: 0.8;
+  color: var(--primary-color);
+}
+
+.empty-text {
+  font-size: 16px;
+  margin: 0;
+}
+
+/* 分页样式优化 */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 24px;
+  border-top: 2px solid var(--primary-light);
+  background: var(--primary-light);
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pagination-info {
+  flex: 1;
+  min-width: 200px;
+}
+
+.pagination-text {
+  font-size: 15px !important;
+  color: #000000 !important;
+  font-weight: 500 !important;
+  line-height: 1.6 !important;
+  letter-spacing: 0.5px !important;
+}
+
+.pagination-text strong {
+  color: var(--primary-color) !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pagination-btn {
+  height: 44px !important;
+  padding: 0 16px !important;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-normal);
+  background-color: var(--bg-card);
+  color: #000000 !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all var(--transition-fast);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  gap: 8px;
+  min-width: 100px;
+}
+
+.pagination-btn i {
+  font-size: 18px !important;
+}
+
+.pagination-btn-text {
+  font-size: 15px !important;
+  color: inherit !important;
+}
+
+.pagination-btn:hover:not(.pagination-btn-disabled) {
+  border-color: var(--primary-color);
+  color: var(--primary-color) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+}
+
+.pagination-btn-active {
+  background-color: var(--primary-color);
+  color: #FFFFFF !important;
+  border-color: var(--primary-color);
+  box-shadow: 0 4px 8px rgba(22, 93, 255, 0.3);
+}
+
+.pagination-btn-disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed;
+  color: #86909C !important;
+  background-color: #F5F7FA !important;
+  border-color: #E5E6EB !important;
+}
+
+.pagination-numbers {
+  display: flex;
+  gap: 8px;
+}
+
+.pagination-number-btn {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-normal);
+  background-color: var(--bg-card);
+  color: #000000 !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all var(--transition-fast);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.pagination-number-btn:hover:not(.pagination-btn-active) {
+  border-color: var(--primary-color);
+  color: var(--primary-color) !important;
+  transform: translateY(-1px);
+}
+
+/* 响应式适配 */
 @media (max-width: 768px) {
-  .md\:flex-row {
-    flex-direction: column;
+  .filter-grid {
+    grid-template-columns: 1fr;
   }
-  .sm\:flex-row {
-    flex-direction: column;
+  
+  .filter-actions {
+    justify-content: center;
   }
-  .filter-item {
+  
+  .pagination-container {
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+  
+  .pagination-info {
+    text-align: center;
+  }
+  
+  .pagination-controls {
     width: 100%;
-    margin-bottom: 0.5rem;
+    justify-content: center;
+  }
+  
+  .pagination-btn {
+    min-width: 80px;
+    height: 40px !important;
+    font-size: 14px !important;
+  }
+  
+  .pagination-number-btn {
+    width: 40px !important;
+    height: 40px !important;
+    font-size: 14px !important;
+  }
+
+  .operation-buttons {
+    gap: 8px !important;
+  }
+  .operation-buttons .btn-icon {
+    width: 70px !important;
+    height: 36px !important;
+    font-size: 12px !important;
+  }
+  .operation-buttons .btn-text {
+    font-size: 12px !important;
+  }
+  .operation-buttons .btn-icon i {
+    font-size: 16px !important;
   }
 }
 </style>
