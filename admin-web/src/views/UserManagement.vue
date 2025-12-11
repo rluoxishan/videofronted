@@ -284,7 +284,7 @@ import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/message-box/style/css';
 
 /* ---------------- 类型定义 ---------------- */
-// GET接口返回类型（改为POST后，响应类型不变）
+// POST接口返回类型
 interface GetUserListRequest {
   code: number;
   data: GetUserListData;
@@ -321,23 +321,17 @@ interface RawUser {
   [property: string]: any;
 }
 
-// PUT请求体类型
-interface UpdateStatusRequestBody {
-  state: string;       // 目标状态："正常"/"禁用"（必须）
-  operator?: number;   // 操作人ID（可选）
+// 适配后端的UserStateUpdateDTO
+interface UserStateUpdateDTO {
+  state: string;       // 目标状态：enabled/disabled（后端注释）或 正常/禁用（业务逻辑）
+  operator: number;    // 操作人ID（必填，Integer类型）
   remark?: string;     // 操作备注（可选）
 }
 
 // PUT响应类型
 interface UpdateStatusResponse {
   code: number;        // 业务码（0/200表示成功）
-  data: {
-    newState: string;  // 新状态
-    oldState?: string; // 旧状态
-    operateTime: string; // 操作时间
-    operator?: number; // 操作人
-    userId: number;    // 目标用户ID
-  };
+  data: any;
   msg: string;         // 提示信息
 }
 
@@ -352,10 +346,10 @@ interface UserItem {
   workCount: number; // 作品数
   createTime: string; // 账号创建时间
   activeTime: string; // 活跃时间
-  status: string; // 状态
+  status: string; // 状态（正常/禁用）
 }
 
-// 筛选条件类型 - 移除userId和phone字段
+// 筛选条件类型
 interface FilterParams {
   username: string; // 昵称
   gender: '' | '男' | '女' | '未知'; // 性别
@@ -372,6 +366,20 @@ interface FilterParams {
 const defaultAvatar = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPGNpcmNsZSBjeD0iNjAiIGN5PSI0MCIgcj0iMzAiIGZpbGw9IiNDMkNDREMiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjgwIiByPSIyMCIgZmlsbD0iIzY2NjY2NiIvPgogIDxwYXRoIGQ9Ik0yMCAxMDBjMC0xMS4wNDYgOC45NTQtMjAgMjAtMjBoODBjMTEuMDQ2IDAgMjAgOC45NTQgMjAgMjB2MCIgc3Ryb2tlPSIjMTY1REZGIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=';
 // 替换为你的实际后端接口地址
 const API_BASE_URL = ''; 
+
+// 状态映射：前端显示值 -> 后端接收值（根据后端代码调整）
+// 后端DTO注释是enabled/disabled，但业务逻辑校验的是"正常"/"禁用"，这里优先按业务逻辑适配
+const STATUS_MAP = {
+  '正常': '正常',
+  '禁用': '禁用'
+  // 如果后端实际需要英文值，切换为下面的映射：
+  // '正常': 'enabled',
+  // '禁用': 'disabled'
+};
+
+// 模拟当前登录管理员ID（实际项目中从登录态/本地存储获取）
+// 注意：必须是数字类型，匹配后端的Integer
+const CURRENT_OPERATOR_ID = 901; // 对应后端example的901，实际需从localStorage读取
 
 /* ---------------- 响应式数据 ---------------- */
 const filters = ref<FilterParams>({
@@ -471,7 +479,7 @@ const validateIntValue = (key: 'followerCountMin' | 'followerCountMax' | 'workCo
 
 /* ---------------- 接口请求函数 ---------------- */
 /**
- * 获取用户列表（改为POST请求）
+ * 获取用户列表（POST请求）
  */
 const fetchUserList = async () => {
   loading.value = true;
@@ -556,47 +564,91 @@ const fetchUserList = async () => {
 };
 
 /**
- * 更新用户状态（禁用/启用）
- * @param userId 用户ID
- * @param newState 目标状态
+ * 更新用户状态（适配后端UserStateUpdateDTO）
+ * @param userId 用户ID（Long类型）
+ * @param newState 目标状态（前端显示的"正常"/"禁用"）
  * @returns 是否成功
  */
 const updateUserStatus = async (userId: number, newState: '正常' | '禁用'): Promise<boolean> => {
+  // 1. 前置校验：用户ID合法性
+  if (!userId || isNaN(userId) || userId <= 0) {
+    ElMessage.error('用户ID不合法，无法更新状态');
+    return false;
+  }
+
+  // 2. 校验操作人ID（必填）
+  let operatorId = CURRENT_OPERATOR_ID;
+  // 实际项目中从本地存储读取：
+  // const operatorIdStr = localStorage.getItem('operatorId') || localStorage.getItem('userId');
+  // if (!operatorIdStr || isNaN(Number(operatorIdStr))) {
+  //   ElMessage.error('当前登录管理员ID不存在，无法执行操作');
+  //   return false;
+  // }
+  // operatorId = Number(operatorIdStr);
+
   loading.value = true;
   try {
-    // 构造请求体
-    const requestBody: UpdateStatusRequestBody = {
-      state: newState,
-      operator: localStorage.getItem('userId') ? Number(localStorage.getItem('userId')) : undefined,
-      remark: newState === '禁用' ? '管理员手动禁用账号' : '管理员手动恢复账号正常'
+    // 3. 构造符合后端DTO的请求体
+    const requestBody: UserStateUpdateDTO = {
+      state: STATUS_MAP[newState], // 映射为后端需要的状态值
+      operator: operatorId, // 操作人ID（必填，数字类型）
+      remark: newState === '禁用' ? `禁用用户${userId}：违规操作封禁` : `启用用户${userId}：恢复正常使用`
     };
 
-    // 发送PUT请求
+    console.log('更新用户状态请求参数：', {
+      userId,
+      requestBody
+    });
+
+    // 4. 发送PUT请求（后端接口路径需确认，通常是 /users/{userId}/state）
     const response = await fetch(`${API_BASE_URL}/admin/management/users/${userId}/state`, {
       method: 'PUT',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+        'Content-Type': 'application/json; charset=utf-8',
+        'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+        'Accept': 'application/json'
       },
       body: JSON.stringify(requestBody)
     });
 
-    if (!response.ok) {
-      throw new Error(`状态更新失败：${response.status} ${response.statusText}`);
+    // 5. 解析响应
+    const responseText = await response.text();
+    let result: UpdateStatusResponse;
+    try {
+      result = JSON.parse(responseText) as UpdateStatusResponse;
+    } catch (e) {
+      throw new Error(`后端响应格式错误：${responseText}`);
     }
 
-    const result: UpdateStatusResponse = await response.json();
-    
+    // 6. 处理响应状态
+    if (!response.ok) {
+      // 后端抛出的异常会返回400/500，解析错误信息
+      const errorMsg = result?.msg || `状态更新失败：${response.status} ${response.statusText}`;
+      throw new Error(errorMsg);
+    }
+
+    // 7. 业务成功判断
     if (result.code === 0 || result.code === 200) {
-      ElMessage.success(result.msg || `用户${newState === '正常' ? '已恢复正常' : '已禁用'}`);
+      ElMessage.success(result.msg || `用户已${newState === '正常' ? '恢复正常' : '禁用'}`);
       return true;
     } else {
       ElMessage.error(result.msg || '状态更新失败');
       return false;
     }
+
   } catch (error) {
     console.error('更新用户状态失败：', error);
-    ElMessage.error(error instanceof Error ? error.message : '网络异常，操作失败');
+    const errorMessage = error instanceof Error ? error.message : '网络异常，操作失败';
+    ElMessage.error(`操作失败：${errorMessage}`);
+    
+    // 适配后端抛出的异常提示
+    if (errorMessage.includes('用户不存在')) {
+      ElMessage.warning('该用户已被删除或不存在');
+    } else if (errorMessage.includes('状态值不合法')) {
+      ElMessage.warning('状态值错误，只能是"正常"或"禁用"');
+    } else if (errorMessage.includes('当前状态已为')) {
+      ElMessage.warning('无需重复更新，用户状态未变化');
+    }
     return false;
   } finally {
     loading.value = false;
