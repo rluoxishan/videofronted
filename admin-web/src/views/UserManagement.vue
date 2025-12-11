@@ -268,56 +268,24 @@
   </section>
 </template>
 
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/message-box/style/css';
 
-/* ---------------- 类型定义（严格匹配接口） ---------------- */
-interface User {
-  id: number;                // 前端使用的数字ID
-  avatarUrl: string;         // 头像URL，确保有默认值
-  username: string;          // 用户名
-  phone: string;             // 手机号
-  gender: string;            // 性别，后端可能返回多种值，使用string更灵活
-  userType: string;          // 用户类型
-  status: string;            // 用户状态
-  registerTime: string;      // 注册时间
-  followerCount: number;     // 粉丝数
-  workCount: number;         // 作品数
-  loginTime: string;         // 登录/活跃时间
-  updateTime?: string;       // 设为可选属性，因为后端可能不返回
-}
-
-interface FilterParams {
-  username: string;          // 用户名筛选
-  gender: '' | 'male' | 'female' | 'unknown';
-  followerCountMin: number | '';  // 最小粉丝数
-  followerCountMax: number | '';  // 最大粉丝数
-  workCountMin: number | '';      // 最小作品数
-  workCountMax: number | '';      // 最大作品数
-  userState: '' | 'active' | 'disabled';  // 用户状态
-  user_type: '' | 'admin' | 'user';       // 用户类型
-}
-
-interface UpdateStatusRequest {
-  state: 'active' | 'disabled';  // 目标状态
-  operator?: string;             // 操作人ID（可选）
-  remark?: string;               // 操作备注（可选）
-}
-
-interface Request {
+/* ---------------- 严格匹配后端接口的类型定义 ---------------- */
+// GET接口返回类型
+interface GetUserListRequest {
   code: number;
-  data: Data;
+  data: GetUserListData;
   msg: string;
   [property: string]: any;
 }
 
-interface Data {
+interface GetUserListData {
   pagination: Pagination;
-  users: UserRaw[];
+  users: RawUser[];
   [property: string]: any;
 }
 
@@ -329,7 +297,7 @@ interface Pagination {
   [property: string]: any;
 }
 
-interface UserRaw {
+interface RawUser {
   activeTime?: string;
   avatar?: string;
   createTime?: string;
@@ -341,14 +309,65 @@ interface UserRaw {
   userState?: string;
   userType?: string;
   workCount?: number;
+  [property: string]: any; // 兼容后端额外返回的字段
+}
+
+// PUT接口返回类型
+interface UpdateUserStatusRequest {
+  code: number;
+  data: UpdateUserStatusData;
+  msg: string;
   [property: string]: any;
+}
+
+interface UpdateUserStatusData {
+  newState: string;
+  oldState?: string; // 修正：后端定义为可选
+  operateTime: string;
+  operator?: number; // 修正：后端定义为可选
+  userId: number;
+  [property: string]: any;
+}
+
+// PUT接口请求体类型
+interface UpdateStatusRequest {
+  state: 'active' | 'disabled';
+  operator?: string | number; // 操作人ID（可选）
+  remark?: string; // 操作备注（可选）
+}
+
+// 前端内部使用的用户类型（格式化后）
+interface User {
+  id: number;
+  avatarUrl: string;
+  username: string;
+  phone: string;
+  gender: string;
+  userType: string;
+  status: string;
+  registerTime: string;
+  followerCount: number;
+  workCount: number;
+  loginTime: string;
+}
+
+// 筛选条件类型
+interface FilterParams {
+  username: string;
+  gender: '' | 'male' | 'female' | 'unknown';
+  followerCountMin: number | '';
+  followerCountMax: number | '';
+  workCountMin: number | '';
+  workCountMax: number | '';
+  userState: '' | 'active' | 'disabled';
+  user_type: '' | 'admin' | 'user';
 }
 
 /* ---------------- 常量定义 ---------------- */
 const defaultAvatar = 'https://via.placeholder.com/120/cccccc/666666?text=头像';
-const API_BASE_URL = 'http://localhost:8080';  // 后端接口基础地址
+const API_BASE_URL = ''; // 建议抽离到.env文件
 
-// 文本映射
+// 文本映射常量
 const statusText = { active: '正常', disabled: '禁用' } as const;
 const roleText = { admin: '管理员', user: '普通用户' } as const;
 const genderText = { male: '男', female: '女', unknown: '未知' } as const;
@@ -376,143 +395,173 @@ const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
 const pageList = computed(() => Array.from({ length: totalPages.value }, (_, i) => i + 1));
 
 /* ---------------- 工具函数 ---------------- */
+/**
+ * 格式化日期时间
+ * @param dateString 后端返回的日期字符串
+ * @returns 格式化后的中文日期
+ */
 const formatDate = (dateString: string) => {
-  const date = new Date(dateString);
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  });
+  if (!dateString) return '暂无';
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch (error) {
+    return '格式错误';
+  }
 };
 
+/**
+ * 获取性别标签样式类
+ * @param gender 性别值
+ * @returns 样式类名
+ */
 const getUserGenderClass = (gender: string) => {
-  switch(gender) {
+  switch (gender) {
     case 'male': return 'tag-blue';
     case 'female': return 'tag-pink';
     default: return 'tag-gray';
   }
 };
 
+/**
+ * 获取角色标签样式类
+ * @param role 角色值
+ * @returns 样式类名
+ */
 const getUserRoleClass = (role: string) => {
   return role === 'admin' ? 'tag-purple' : 'tag-green';
 };
 
+/**
+ * 获取状态标签样式类
+ * @param status 状态值
+ * @returns 样式类名
+ */
 const getUserStatusClass = (status: string) => {
   return status === 'active' ? 'tag-success' : 'tag-danger';
 };
 
 /* ---------------- 接口请求函数 ---------------- */
+/**
+ * 获取用户列表（GET接口）
+ * 严格按照后端返回格式解析数据
+ */
 const fetchUserList = async () => {
   loading.value = true;
   try {
+    // 1. 构造请求参数（过滤空值）
     const params = new URLSearchParams();
-    
-    // 添加筛选和分页参数（保持不变）
-    if (filters.value.username) params.append('username', filters.value.username);
-    if (filters.value.gender) params.append('gender', filters.value.gender);
-    if (filters.value.followerCountMin) params.append('followerCountMin', filters.value.followerCountMin.toString());
-    if (filters.value.followerCountMax) params.append('followerCountMax', filters.value.followerCountMax.toString());
-    if (filters.value.workCountMin) params.append('workCountMin', filters.value.workCountMin.toString());
-    if (filters.value.workCountMax) params.append('workCountMax', filters.value.workCountMax.toString());
-    if (filters.value.userState) params.append('userState', filters.value.userState);
-    if (filters.value.user_type) params.append('user_type', filters.value.user_type);
-    
+    Object.entries(filters.value).forEach(([key, value]) => {
+      if (value !== undefined && value !== '' && value !== null) {
+        params.append(key, value.toString());
+      }
+    });
+    // 2. 添加分页参数
     params.append('page', currentPage.value.toString());
     params.append('pageSize', pageSize.value.toString());
 
+    // 3. 发送请求（携带token鉴权）
     const response = await fetch(`${API_BASE_URL}/admin/management/users?${params.toString()}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
       }
     });
 
-    if (!response.ok) throw new Error(`HTTP错误：${response.status}`);
-
-    // 重点调整：根据新的接口结构解析数据
-    const result: Request = await response.json();
-     if (result.code === 200) {
-    // 从data中获取用户列表并正确映射
-    userList.value = result.data.users.map(user => ({
-      id: user.userId ? Number(user.userId) : 0,
-      avatarUrl: user.avatar || defaultAvatar,
-      username: user.username || '',
-      phone: user.phone || '',
-      gender: user.gender || 'unknown',
-      userType: user.userType || 'user',
-      status: user.userState || 'active',
-      registerTime: user.createTime || '',
-      followerCount: user.followerCount || 0,
-      workCount: user.workCount || 0,
-      loginTime: user.activeTime || '',
-      // 为可选属性提供默认值或直接忽略
-      updateTime: user.updateTime || ''
-    }));
-      
-      // 处理分页信息
-      total.value = result.data.pagination.total;
-      currentPage.value = result.data.pagination.page;
-      pageSize.value = result.data.pagination.pageSize;
-    } else {
-      ElMessage.error(result.msg || '获取用户列表失败');
+    // 4. 处理HTTP错误
+    if (!response.ok) {
+      throw new Error(`请求失败：${response.status} ${response.statusText}`);
     }
+
+    // 5. 严格按照后端接口类型解析响应
+    const result: GetUserListRequest = await response.json();
+    
+    // 6. 处理业务错误（兼容code=0或200的情况）
+    if (result.code !== 200 && result.code !== 0) {
+      ElMessage.error(result.msg || '获取用户列表失败');
+      userList.value = [];
+      total.value = 0;
+      return;
+    }
+
+    // 7. 数据映射（严格匹配RawUser字段，转换为前端内部User类型）
+    userList.value = result.data.users.map(rawUser => ({
+      id: rawUser.userId ? Number(rawUser.userId) : 0, // 字符串ID转数字
+      avatarUrl: rawUser.avatar || defaultAvatar,
+      username: rawUser.username || '未知用户',
+      phone: rawUser.phone || '未绑定',
+      gender: rawUser.gender || 'unknown',
+      userType: rawUser.userType || 'user',
+      status: rawUser.userState || 'active',
+      registerTime: rawUser.createTime || '',
+      followerCount: rawUser.followerCount || 0,
+      workCount: rawUser.workCount || 0,
+      loginTime: rawUser.activeTime || ''
+    }));
+
+    // 8. 更新分页信息（严格取后端返回的pagination字段）
+    total.value = result.data.pagination.total;
+    currentPage.value = result.data.pagination.page;
+    pageSize.value = result.data.pagination.pageSize;
+
   } catch (error) {
     console.error('获取用户列表失败：', error);
-    ElMessage.error('网络错误，无法连接到服务器');
+    ElMessage.error(error instanceof Error ? error.message : '网络异常，无法获取用户数据');
+    userList.value = [];
+    total.value = 0;
   } finally {
     loading.value = false;
   }
 };
 
-// 定义与后端匹配的操作结果接口
-interface UpdateUserStatusResponse {
-  code: number;         // 状态码
-  msg: string;          // 说明信息
-  data: {
-    userId: number;     // 目标用户ID
-    oldState?: string;  // 旧状态（可选）
-    newState: string;   // 新状态（必须）
-    operateTime: string;// 操作时间（后端生成）
-    operator?: number;  // 操作人（可选）
-  };
-  [property: string]: any;
-}
-
-// 修改updateUserStatus函数以匹配新的响应格式
-const updateUserStatus = async (userId: number, newState: 'active' | 'disabled') => {
+/**
+ * 修改用户状态（PUT接口）
+ * @param userId 用户ID
+ * @param newState 目标状态
+ * @returns 是否操作成功
+ */
+const updateUserStatus = async (userId: number, newState: 'active' | 'disabled'): Promise<boolean> => {
   loading.value = true;
   try {
+    // 1. 构造请求体（严格匹配后端要求）
     const requestBody: UpdateStatusRequest = {
       state: newState,
-      operator: localStorage.getItem('userId') || 'system',
-      remark: newState === 'disabled' ? '管理员手动禁用' : '管理员手动启用'
+      operator: localStorage.getItem('userId') ? Number(localStorage.getItem('userId')) : undefined,
+      remark: newState === 'disabled' ? '管理员手动禁用用户' : '管理员手动启用用户'
     };
 
+    // 2. 发送PUT请求
     const response = await fetch(`${API_BASE_URL}/admin/management/users/${userId}/state`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
       },
       body: JSON.stringify(requestBody)
     });
 
+    // 3. 处理HTTP错误
     if (!response.ok) {
-      throw new Error(`HTTP错误：${response.status}`);
+      throw new Error(`状态更新失败：${response.status} ${response.statusText}`);
     }
 
-    // 按照新的响应格式解析数据
-    const result: UpdateUserStatusResponse = await response.json();
+    // 4. 严格按照后端接口类型解析响应
+    const result: UpdateUserStatusRequest = await response.json();
     
-    // 检查业务状态码（通常code为0或200表示成功）
+    // 5. 处理业务状态（兼容code=0或200）
     if (result.code === 200 || result.code === 0) {
-      // 可以使用返回的data信息进行额外处理
-      console.log(`用户${result.data.userId}状态已更新为${result.data.newState}`);
-      ElMessage.success(result.msg || '状态更新成功');
+      // 验证返回的用户ID是否匹配
+      if (result.data.userId !== userId) {
+        console.warn(`状态更新异常：目标用户ID(${userId})与返回ID(${result.data.userId})不匹配`);
+      }
+      ElMessage.success(result.msg || `用户状态已更新为${result.data.newState === 'active' ? '正常' : '禁用'}`);
       return true;
     } else {
       ElMessage.error(result.msg || '状态更新失败');
@@ -520,7 +569,7 @@ const updateUserStatus = async (userId: number, newState: 'active' | 'disabled')
     }
   } catch (error) {
     console.error('更新用户状态失败：', error);
-    ElMessage.error('网络错误，无法更新用户状态');
+    ElMessage.error(error instanceof Error ? error.message : '网络异常，操作失败');
     return false;
   } finally {
     loading.value = false;
@@ -528,13 +577,12 @@ const updateUserStatus = async (userId: number, newState: 'active' | 'disabled')
 };
 
 /* ---------------- 交互事件处理 ---------------- */
-// 执行筛选
 const handleFilter = () => {
-  currentPage.value = 1; // 筛选后重置到第一页
+  currentPage.value = 1;
   fetchUserList();
+  ElMessage.info('正在筛选用户数据...');
 };
 
-// 重置筛选条件
 const resetFilter = () => {
   filters.value = {
     username: '',
@@ -548,61 +596,49 @@ const resetFilter = () => {
   };
   currentPage.value = 1;
   fetchUserList();
-  ElMessage({
-    message: '筛选条件已重置',
-    type: 'info',
-    duration: 1500
-  });
+  ElMessage.success('筛选条件已重置');
 };
 
-// 切换分页
 const changePage = (page: number) => {
   if (page < 1 || page > totalPages.value || loading.value) return;
   currentPage.value = page;
   fetchUserList();
 };
 
-// 切换用户状态（启用/禁用）
 const handleStatusToggle = async (user: User) => {
   const newState = user.status === 'active' ? 'disabled' : 'active';
   const actionText = newState === 'active' ? '启用' : '禁用';
   
   try {
-    // 显示确认对话框
     await ElMessageBox.confirm(
-      `确定要${actionText}用户【${user.username}】吗？`,
+      `确定要${actionText}用户【${user.username}】吗？此操作将${actionText === '禁用' ? '限制' : '恢复'}该用户的登录权限`,
       `${actionText}确认`,
       {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'warning'
+        type: 'warning',
+        closeOnClickModal: false
       }
     );
     
-    // 调用接口更新状态
     const success = await updateUserStatus(user.id, newState);
     if (success) {
-      // 重新获取列表刷新数据
       fetchUserList();
     }
   } catch (error) {
-    // 用户取消操作时触发
-    ElMessage({
-      message: `已取消${actionText}`,
-      type: 'info',
-      duration: 1500
-    });
+    if (error !== 'cancel') {
+      ElMessage.error('操作取消或发生错误');
+    } else {
+      ElMessage.info(`已取消${actionText}用户`);
+    }
   }
 };
 
 /* ---------------- 页面初始化 ---------------- */
 onMounted(() => {
-  // 页面加载时获取用户列表
   fetchUserList();
 });
 </script>
-
-
 
 <style scoped>
 :root {
@@ -834,6 +870,39 @@ onMounted(() => {
   color: #86909C;
 }
 
+/* 范围输入样式 */
+.range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.range-input {
+  flex: 1;
+  height: 42px;
+  padding: 0 16px;
+  border: 2px solid #E5E6EB;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #1D2129;
+  background-color: #FFFFFF;
+  transition: all 0.2s ease;
+  outline: none;
+  min-width: 0;
+}
+
+.range-input:focus {
+  border-color: #165DFF !important;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1) !important;
+}
+
+.range-separator {
+  color: #86909C;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .select-wrapper {
   position: relative;
   width: 100%;
@@ -929,7 +998,7 @@ onMounted(() => {
   font-size: 14px;
 }
 
-/* 表头样式优化（模仿图片） */
+/* 表头样式优化 */
 .table-header-row {
   background-color: #165DFF !important;
   color: #ffffff !important;

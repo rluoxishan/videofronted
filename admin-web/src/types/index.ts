@@ -12,24 +12,30 @@ export interface UserItem {
   updateTime: string;
 }
 export interface UserInfo {
-  id: string;
-  username: string;
-  email: string;
-  phone?: string;
-  avatar?: string;
-  role: 'admin' | 'editor' | 'user' | 'guest';
-  status: 'active' | 'normal' | 'inactive' | 'banned';
+  /** 用户头像url */
+  avatarUrl: null | string;
+  /** 用户性别 */
+  gender: string;
+  /** 用户id */
+  id: number;
+  /** 登录时间 */
+  loginTime: string;
+  /** 用户注册的手机号 */
+  phone: string;
+  /** 用户个人简介 */
+  profile: null | string;
+  /** 注册时间 */
   registerTime: string;
-  lastLoginTime: string;
-  lastLoginIp: string;
-
-  // ===== 新增：Profile 页面必用 =====
-realName?: string;
-gender?: Gender;
-department?: string;
-intro?: string;
+  /** 用户状态 */
+  status: string;
+  /** 更新时间 */
+  updateTime: string;
+  /** 用户昵称 */
+  username: string;
+  /** 用户类型 */
+  userType: string;
+  [property: string]: any;
 }
-
 
 export interface PageParams {
   page: number;

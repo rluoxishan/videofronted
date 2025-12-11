@@ -50,11 +50,32 @@
 </template>
 
 <script setup lang="ts">
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus'; // 引入消息提示
 
-const handleLogout = () => {
-  localStorage.removeItem('token');
-  window.location.href = '/login';
+// 获取路由实例（关键：用Vue Router跳转而非页面刷新）
+const router = useRouter();
+
+const handleLogout = async () => {
+  try {
+    // 1. 清除所有登录相关存储（不止token，还有用户信息）
+    localStorage.removeItem('token');
+    localStorage.removeItem('userInfo');
+    
+    // 2. 可选：如果有Pinia/Vuex状态，清空用户状态
+    // if (userStore) userStore.clearUser();
+    
+    // 3. 使用Vue Router跳转（核心修改：避免页面刷新）
+    await router.push('/login');
+    
+    // 4. 提示退出成功（提升用户体验）
+    ElMessage.success('退出登录成功');
+    
+  } catch (error) {
+    console.error('退出登录失败：', error);
+    // 兜底：即使路由跳转失败，仍强制跳转
+    router.replace('/login');
+  }
 };
 </script>
 
