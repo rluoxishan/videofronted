@@ -7,6 +7,8 @@ if (!Math) {
   "./pages/index/index.js";
   "./pages/FirstUserInformation/FirstUserInformation.js";
   "./pages/ChangeUserInformation/ChangeUserInformation.js";
+  "./components/navigationBar/navigationBar.js";
+  "./pages/test/test.js";
 }
 const _sfc_main = {
   onLaunch: function() {

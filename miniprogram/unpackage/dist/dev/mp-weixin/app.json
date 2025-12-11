@@ -4,7 +4,9 @@
     "pages/UserRegistration/UserRegistration",
     "pages/index/index",
     "pages/FirstUserInformation/FirstUserInformation",
-    "pages/ChangeUserInformation/ChangeUserInformation"
+    "pages/ChangeUserInformation/ChangeUserInformation",
+    "components/navigationBar/navigationBar",
+    "pages/test/test"
   ],
   "window": {
     "navigationBarTextStyle": "black",
