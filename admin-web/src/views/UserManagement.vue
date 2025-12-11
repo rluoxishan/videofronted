@@ -35,9 +35,9 @@
             <div class="select-wrapper">
               <select v-model="filters.gender" class="custom-select">
                 <option value="">全部</option>
-                <option value="male">男</option>
-                <option value="female">女</option>
-                <option value="unknown">未知</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+                <option value="未知">未知</option>
               </select>
             </div>
           </div>
@@ -92,8 +92,8 @@
             <div class="select-wrapper">
               <select v-model="filters.userState" class="custom-select">
                 <option value="">全部</option>
-                <option value="active">正常</option>
-                <option value="disabled">禁用</option>
+                <option value="正常">正常</option>
+                <option value="禁用">禁用</option>
               </select>
             </div>
           </div>
@@ -104,8 +104,8 @@
             <div class="select-wrapper">
               <select v-model="filters.user_type" class="custom-select">
                 <option value="">全部</option>
-                <option value="admin">管理员</option>
-                <option value="user">普通用户</option>
+                <option value="管理员">管理员</option>
+                <option value="普通用户">普通用户</option>
               </select>
             </div>
           </div>
@@ -185,19 +185,22 @@
               </td>
               <td class="table-cell">{{ user.username }}</td>
               <td class="table-cell">{{ user.phone }}</td>
+              <!-- 性别列：直接显示后端返回的中文值 -->
               <td class="table-cell">
                 <span :class="['tag', getUserGenderClass(user.gender)]">
-                  {{ genderText[user.gender as keyof typeof genderText] }}
+                  {{ user.gender }}
                 </span>
               </td>
+              <!-- 角色列：直接显示后端返回的中文值 -->
               <td class="table-cell">
                 <span :class="['tag', getUserRoleClass(user.userType)]">
-                  {{ roleText[user.userType as keyof typeof roleText] }}
+                  {{ user.userType }}
                 </span>
               </td>
+              <!-- 状态列：直接显示后端返回的中文值 -->
               <td class="table-cell">
                 <span :class="['tag', getUserStatusClass(user.status)]">
-                  {{ statusText[user.status as keyof typeof statusText] }}
+                  {{ user.status }}
                 </span>
               </td>
               <td class="table-cell">{{ formatDate(user.registerTime) }}</td>
@@ -207,13 +210,13 @@
                 <div class="operation-buttons">
                   <button 
                     class="btn btn-icon"
-                    :class="user.status === 'active' ? 'btn-orange' : 'btn-success'"
+                    :class="user.status === '正常' ? 'btn-orange' : 'btn-success'"
                     @click="handleStatusToggle(user)"
-                    :title="user.status === 'active' ? '禁用用户' : '启用用户'"
+                    :title="user.status === '正常' ? '禁用用户' : '启用用户'"
                     :disabled="loading"
                   >
-                    <i :class="user.status === 'active' ? 'el-icon-lock' : 'el-icon-unlock'"></i>
-                    <span class="btn-text">{{ user.status === 'active' ? '禁用' : '启用' }}</span>
+                    <i :class="user.status === '正常' ? 'el-icon-lock' : 'el-icon-unlock'"></i>
+                    <span class="btn-text">{{ user.status === '正常' ? '禁用' : '启用' }}</span>
                   </button>
                 </div>
               </td>
@@ -297,17 +300,18 @@ interface Pagination {
   [property: string]: any;
 }
 
+// 后端返回的原始用户类型（中文值：性别是“男/女”，角色是“普通用户/管理员”，状态是“正常/禁用”）
 interface RawUser {
   activeTime?: string;
   avatar?: string;
   createTime?: string;
   followerCount?: number;
-  gender?: string;
+  gender?: string; // 后端返回："男"/"女"/"未知"
   phone?: string;
   userId?: string;
   username?: string;
-  userState?: string;
-  userType?: string;
+  userState?: string; // 后端返回："正常"/"禁用"
+  userType?: string; // 后端返回："普通用户"/"管理员"
   workCount?: number;
   [property: string]: any; // 兼容后端额外返回的字段
 }
@@ -321,56 +325,51 @@ interface UpdateUserStatusRequest {
 }
 
 interface UpdateUserStatusData {
-  newState: string;
-  oldState?: string; // 修正：后端定义为可选
+  newState: string; // 后端返回中文状态："正常"/"禁用"
+  oldState?: string;
   operateTime: string;
-  operator?: number; // 修正：后端定义为可选
+  operator?: number;
   userId: number;
   [property: string]: any;
 }
 
-// PUT接口请求体类型
+// PUT接口请求体类型（传中文状态）
 interface UpdateStatusRequest {
-  state: 'active' | 'disabled';
-  operator?: string | number; // 操作人ID（可选）
-  remark?: string; // 操作备注（可选）
+  state: '正常' | '禁用';
+  operator?: string | number;
+  remark?: string;
 }
 
-// 前端内部使用的用户类型（格式化后）
+// 前端内部使用的用户类型（直接用后端返回的中文值）
 interface User {
   id: number;
   avatarUrl: string;
   username: string;
   phone: string;
-  gender: string;
-  userType: string;
-  status: string;
+  gender: string; // 中文："男"/"女"/"未知"
+  userType: string; // 中文："普通用户"/"管理员"
+  status: string; // 中文："正常"/"禁用"
   registerTime: string;
   followerCount: number;
   workCount: number;
   loginTime: string;
 }
 
-// 筛选条件类型
+// 筛选条件类型（适配后端中文值）
 interface FilterParams {
   username: string;
-  gender: '' | 'male' | 'female' | 'unknown';
+  gender: '' | '男' | '女' | '未知';
   followerCountMin: number | '';
   followerCountMax: number | '';
   workCountMin: number | '';
   workCountMax: number | '';
-  userState: '' | 'active' | 'disabled';
-  user_type: '' | 'admin' | 'user';
+  userState: '' | '正常' | '禁用';
+  user_type: '' | '管理员' | '普通用户';
 }
 
 /* ---------------- 常量定义 ---------------- */
 const defaultAvatar = 'https://via.placeholder.com/120/cccccc/666666?text=头像';
-const API_BASE_URL = ''; // 建议抽离到.env文件
-
-// 文本映射常量
-const statusText = { active: '正常', disabled: '禁用' } as const;
-const roleText = { admin: '管理员', user: '普通用户' } as const;
-const genderText = { male: '男', female: '女', unknown: '未知' } as const;
+const API_BASE_URL = ''; // 替换为你的后端地址
 
 /* ---------------- 响应式数据 ---------------- */
 const filters = ref<FilterParams>({
@@ -397,8 +396,6 @@ const pageList = computed(() => Array.from({ length: totalPages.value }, (_, i) 
 /* ---------------- 工具函数 ---------------- */
 /**
  * 格式化日期时间
- * @param dateString 后端返回的日期字符串
- * @returns 格式化后的中文日期
  */
 const formatDate = (dateString: string) => {
   if (!dateString) return '暂无';
@@ -417,56 +414,47 @@ const formatDate = (dateString: string) => {
 };
 
 /**
- * 获取性别标签样式类
- * @param gender 性别值
- * @returns 样式类名
+ * 获取性别标签样式类（适配中文值）
  */
 const getUserGenderClass = (gender: string) => {
   switch (gender) {
-    case 'male': return 'tag-blue';
-    case 'female': return 'tag-pink';
+    case '男': return 'tag-blue';
+    case '女': return 'tag-pink';
     default: return 'tag-gray';
   }
 };
 
 /**
- * 获取角色标签样式类
- * @param role 角色值
- * @returns 样式类名
+ * 获取角色标签样式类（适配中文值）
  */
-const getUserRoleClass = (role: string) => {
-  return role === 'admin' ? 'tag-purple' : 'tag-green';
+const getUserRoleClass = (userType: string) => {
+  return userType === '管理员' ? 'tag-purple' : 'tag-green';
 };
 
 /**
- * 获取状态标签样式类
- * @param status 状态值
- * @returns 样式类名
+ * 获取状态标签样式类（适配中文值）
  */
 const getUserStatusClass = (status: string) => {
-  return status === 'active' ? 'tag-success' : 'tag-danger';
+  return status === '正常' ? 'tag-success' : 'tag-danger';
 };
 
 /* ---------------- 接口请求函数 ---------------- */
 /**
- * 获取用户列表（GET接口）
- * 严格按照后端返回格式解析数据
+ * 获取用户列表（适配后端中文值）
  */
 const fetchUserList = async () => {
   loading.value = true;
   try {
-    // 1. 构造请求参数（过滤空值）
     const params = new URLSearchParams();
     Object.entries(filters.value).forEach(([key, value]) => {
       if (value !== undefined && value !== '' && value !== null) {
+        // 筛选参数直接传中文值（后端已适配）
         params.append(key, value.toString());
       }
     });
-    // 2. 添加分页参数
     params.append('page', currentPage.value.toString());
     params.append('pageSize', pageSize.value.toString());
 
-    // 3. 发送请求（携带token鉴权）
     const response = await fetch(`${API_BASE_URL}/admin/management/users?${params.toString()}`, {
       method: 'GET',
       headers: {
@@ -475,15 +463,12 @@ const fetchUserList = async () => {
       }
     });
 
-    // 4. 处理HTTP错误
     if (!response.ok) {
       throw new Error(`请求失败：${response.status} ${response.statusText}`);
     }
 
-    // 5. 严格按照后端接口类型解析响应
     const result: GetUserListRequest = await response.json();
     
-    // 6. 处理业务错误（兼容code=0或200的情况）
     if (result.code !== 200 && result.code !== 0) {
       ElMessage.error(result.msg || '获取用户列表失败');
       userList.value = [];
@@ -491,22 +476,21 @@ const fetchUserList = async () => {
       return;
     }
 
-    // 7. 数据映射（严格匹配RawUser字段，转换为前端内部User类型）
+    // 数据映射：直接使用后端返回的中文值
     userList.value = result.data.users.map(rawUser => ({
-      id: rawUser.userId ? Number(rawUser.userId) : 0, // 字符串ID转数字
+      id: rawUser.userId ? Number(rawUser.userId) : 0,
       avatarUrl: rawUser.avatar || defaultAvatar,
       username: rawUser.username || '未知用户',
       phone: rawUser.phone || '未绑定',
-      gender: rawUser.gender || 'unknown',
-      userType: rawUser.userType || 'user',
-      status: rawUser.userState || 'active',
+      gender: rawUser.gender || '未知', // 直接用后端的“男/女/未知”
+      userType: rawUser.userType || '普通用户', // 直接用后端的“普通用户/管理员”
+      status: rawUser.userState || '正常', // 直接用后端的“正常/禁用”
       registerTime: rawUser.createTime || '',
       followerCount: rawUser.followerCount || 0,
       workCount: rawUser.workCount || 0,
       loginTime: rawUser.activeTime || ''
     }));
 
-    // 8. 更新分页信息（严格取后端返回的pagination字段）
     total.value = result.data.pagination.total;
     currentPage.value = result.data.pagination.page;
     pageSize.value = result.data.pagination.pageSize;
@@ -522,22 +506,17 @@ const fetchUserList = async () => {
 };
 
 /**
- * 修改用户状态（PUT接口）
- * @param userId 用户ID
- * @param newState 目标状态
- * @returns 是否操作成功
+ * 修改用户状态（传中文状态给后端）
  */
-const updateUserStatus = async (userId: number, newState: 'active' | 'disabled'): Promise<boolean> => {
+const updateUserStatus = async (userId: number, newState: '正常' | '禁用'): Promise<boolean> => {
   loading.value = true;
   try {
-    // 1. 构造请求体（严格匹配后端要求）
     const requestBody: UpdateStatusRequest = {
-      state: newState,
+      state: newState, // 直接传中文状态（后端已适配）
       operator: localStorage.getItem('userId') ? Number(localStorage.getItem('userId')) : undefined,
-      remark: newState === 'disabled' ? '管理员手动禁用用户' : '管理员手动启用用户'
+      remark: newState === '禁用' ? '管理员手动禁用用户' : '管理员手动启用用户'
     };
 
-    // 2. 发送PUT请求
     const response = await fetch(`${API_BASE_URL}/admin/management/users/${userId}/state`, {
       method: 'PUT',
       headers: {
@@ -547,21 +526,14 @@ const updateUserStatus = async (userId: number, newState: 'active' | 'disabled')
       body: JSON.stringify(requestBody)
     });
 
-    // 3. 处理HTTP错误
     if (!response.ok) {
       throw new Error(`状态更新失败：${response.status} ${response.statusText}`);
     }
 
-    // 4. 严格按照后端接口类型解析响应
     const result: UpdateUserStatusRequest = await response.json();
     
-    // 5. 处理业务状态（兼容code=0或200）
     if (result.code === 200 || result.code === 0) {
-      // 验证返回的用户ID是否匹配
-      if (result.data.userId !== userId) {
-        console.warn(`状态更新异常：目标用户ID(${userId})与返回ID(${result.data.userId})不匹配`);
-      }
-      ElMessage.success(result.msg || `用户状态已更新为${result.data.newState === 'active' ? '正常' : '禁用'}`);
+      ElMessage.success(result.msg || `用户状态已更新为${newState}`);
       return true;
     } else {
       ElMessage.error(result.msg || '状态更新失败');
@@ -606,8 +578,8 @@ const changePage = (page: number) => {
 };
 
 const handleStatusToggle = async (user: User) => {
-  const newState = user.status === 'active' ? 'disabled' : 'active';
-  const actionText = newState === 'active' ? '启用' : '禁用';
+  const newState = user.status === '正常' ? '禁用' : '正常';
+  const actionText = newState === '正常' ? '启用' : '禁用';
   
   try {
     await ElMessageBox.confirm(
@@ -645,7 +617,6 @@ onMounted(() => {
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-xl: 12px;
   --transition-fast: 0.2s ease;
   --transition-normal: 0.3s ease;
   
