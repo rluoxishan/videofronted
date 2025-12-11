@@ -147,6 +147,7 @@
               <th>昵称</th>
               <th>注册电话</th>
               <th>性别</th>
+              <th>角色</th> <!-- 新增：角色列 -->
               <th>粉丝数</th>
               <th>作品数</th>
               <th>账号创建时间</th>
@@ -158,7 +159,7 @@
           <tbody>
             <!-- 加载状态 -->
             <tr v-if="loading" class="empty-row">
-              <td colspan="11" class="empty-cell">
+              <td colspan="12" class="empty-cell"> <!-- 列数从11改为12 -->
                 <div class="empty-state">
                   <i class="fa fa-spinner fa-spin empty-icon"></i>
                   <p class="empty-text">加载中...</p>
@@ -168,7 +169,7 @@
 
             <!-- 空数据状态 -->
             <tr v-if="!loading && userList.length === 0" class="empty-row">
-              <td colspan="11" class="empty-cell">
+              <td colspan="12" class="empty-cell"> <!-- 列数从11改为12 -->
                 <div class="empty-state">
                   <i class="fa fa-user-o empty-icon"></i>
                   <p class="empty-text">暂无用户数据</p>
@@ -196,6 +197,12 @@
               <td class="table-cell">
                 <span :class="['tag', getUserGenderClass(user.gender)]">
                   {{ user.gender }}
+                </span>
+              </td>
+              <!-- 新增：角色列显示 -->
+              <td class="table-cell">
+                <span :class="['tag', getUserRoleClass(user.role)]">
+                  {{ user.role }}
                 </span>
               </td>
               <td class="table-cell" style="font-weight: 600; color: #165DFF;">
@@ -315,7 +322,7 @@ interface RawUser {
   phone: string; // 注册电话
   userId: string; // ID
   userState: string; // 状态
-  userType: string; // 角色
+  userType: string; // 角色（管理员/普通用户）
   username: string; // 昵称
   workCount: number; // 作品数
   [property: string]: any;
@@ -335,13 +342,14 @@ interface UpdateStatusResponse {
   msg: string;         // 提示信息
 }
 
-// 前端内部用户类型
+// 前端内部用户类型 - 新增role字段
 interface UserItem {
   id: number; // ID
   avatarUrl: string; // 头像
   username: string; // 昵称
   phone: string; // 注册电话
   gender: string; // 性别
+  role: string; // 角色（新增：管理员/普通用户）
   followerCount: number; // 粉丝数
   workCount: number; // 作品数
   createTime: string; // 账号创建时间
@@ -368,18 +376,13 @@ const defaultAvatar = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ
 const API_BASE_URL = ''; 
 
 // 状态映射：前端显示值 -> 后端接收值（根据后端代码调整）
-// 后端DTO注释是enabled/disabled，但业务逻辑校验的是"正常"/"禁用"，这里优先按业务逻辑适配
 const STATUS_MAP = {
   '正常': '正常',
   '禁用': '禁用'
-  // 如果后端实际需要英文值，切换为下面的映射：
-  // '正常': 'enabled',
-  // '禁用': 'disabled'
 };
 
 // 模拟当前登录管理员ID（实际项目中从登录态/本地存储获取）
-// 注意：必须是数字类型，匹配后端的Integer
-const CURRENT_OPERATOR_ID = 901; // 对应后端example的901，实际需从localStorage读取
+const CURRENT_OPERATOR_ID = 901;
 
 /* ---------------- 响应式数据 ---------------- */
 const filters = ref<FilterParams>({
@@ -434,6 +437,19 @@ const getUserGenderClass = (gender: string) => {
     case '男': return 'tag-blue';
     case '女': return 'tag-pink';
     default: return 'tag-gray';
+  }
+};
+
+/**
+ * 获取角色标签样式类（新增）
+ * @param role 角色
+ * @returns 样式类名
+ */
+const getUserRoleClass = (role: string) => {
+  switch (role) {
+    case '管理员': return 'tag-purple'; // 紫色标签标识管理员
+    case '普通用户': return 'tag-green'; // 绿色标签标识普通用户
+    default: return 'tag-gray'; // 灰色标签标识未知角色
   }
 };
 
@@ -533,13 +549,14 @@ const fetchUserList = async () => {
       return;
     }
 
-    // 数据映射
+    // 数据映射 - 新增role字段赋值
     userList.value = result.data.users.map(rawUser => ({
       id: Number(rawUser.userId),
       avatarUrl: rawUser.avatar || defaultAvatar,
       username: rawUser.username || '未知用户',
       phone: rawUser.phone || '未绑定',
       gender: rawUser.gender || '未知',
+      role: rawUser.userType || '普通用户', // 新增：角色字段，默认普通用户
       followerCount: rawUser.followerCount,
       workCount: rawUser.workCount,
       createTime: rawUser.createTime || '',
