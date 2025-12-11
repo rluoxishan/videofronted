@@ -62,7 +62,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import uniIcons from '@/uni_modules/uni-icons/components/uni-icons/uni-icons.vue'
-import CryptoJS from 'crypto-js'
+import CryptoJS from 'crypto-js' 
 
 const phoneReg = /^[1]([3-9])\d{9}$/
 const phoneNumber = ref('')
@@ -80,27 +80,27 @@ const canDoNext = computed(() =>
 	!isNumberReal.value && isPassword.value && isCheck.value
 )
 
-//加密
+// 加密
 function hashMD5(input){
 	return CryptoJS.MD5(input).toString();
 }
 
-
-
+// ✅ 修正后的 request 函数（兼容微信小程序）
 async function request() {
-  if (!canDoNext.value) return; // 注意：canDoNext 是 computed，需 .value
-  const hashed = hashMD5(password.value)   // 1. 先加密
-  console.log('加密后密码：', hashed)       // 2. 立刻输出
+  if (!canDoNext.value) return;
 
-  //uni.showLoading({ title: '登录中...', mask: true });
+  const hashed = hashMD5(password.value)
+  console.log('加密后密码：', hashed)
+
+  uni.showLoading({ title: '登录中...', mask: true });
 
   try {
-    // 发起请求（注意：uni.request 返回 [err, res]）
-    const [err, res] = await uni.request({
-      url: "/login",
+    // ✅ 微信小程序中 uni.request 返回的是 Promise<{data, statusCode, ...}>，不是 [err, res]
+    const res = await uni.request({
+      url: "http://localhost:8080/login",
       method: 'POST',
       data: {
-        phone: phoneNumber.value,     // 如果是 ref，加 .value
+        phone: phoneNumber.value,
         password: hashed,
         user_type: "user"
       },
@@ -109,15 +109,9 @@ async function request() {
 
     uni.hideLoading();
 
-    // 网络层错误（如超时、断网）
-    if (err) {
-      console.error('请求失败:', err);
-      uni.showToast({ title: '网络错误，请重试', icon: 'none' });
-      return;
-    }
 
-    // 业务逻辑判断（假设后端返回 { code: 200, message: '成功' }）
-    const data = res.data; // 真实数据在 res.data 中！
+    // ✅ 正常解析业务数据
+    const data = res.data; // 后端返回的 JSON 数据
 
     if (data.code === 200) {
       uni.showToast({
@@ -126,17 +120,15 @@ async function request() {
         duration: 1000
       });
       setTimeout(() => {
-        uni.switchTab({ url: '/pages/index/index' }); // 如果 index 是 tabBar 页面
-        // 或用 uni.navigateTo({ url: '/pages/index/index' }); // 如果不是 tabBar
+        uni.navigateTo({ url: '/pages/index/index' });
       }, 1000);
     } else if (data.code === 400) {
       uni.showToast({
-        title: data.message || '登录失败',
+        title: data.message || '手机号或密码错误',
         icon: 'none',
         duration: 1500
       });
     } else {
-      // 其他错误码
       uni.showToast({
         title: data.message || '操作失败',
         icon: 'none',
@@ -145,27 +137,24 @@ async function request() {
     }
 
   } catch (e) {
-    uni.hide_LOADING();
-    console.error('未知异常:', e);
-    uni.showToast({ title: '系统异常', icon: 'none' });
+    uni.hideLoading();
+    console.error('请求异常:', e);
+    uni.showToast({ title: '网络错误，请检查连接', icon: 'none' });
   }
 }
 
-function Onclick()
-{
-	if(canDoNext.value){
-		request();
-	}else if(!isNumberReal.value && phoneNumber.value && password.value && !isCheck.value){
-		uni.showToast({
-		  title: '请同意用户协议和隐私协议',
-		  icon: 'none',
-		  duration: 500,
-		  position: 'top'
-		})
-	}
-		
+function Onclick() {
+  if (canDoNext.value) {
+    request();
+  } else if (!isCheck.value && phoneNumber.value && password.value) {
+    uni.showToast({
+      title: '请同意用户协议和隐私协议',
+      icon: 'none',
+      duration: 1000,
+      position: 'top'
+    });
+  }
 }
-
 </script>
 
 <style lang="scss" scoped>

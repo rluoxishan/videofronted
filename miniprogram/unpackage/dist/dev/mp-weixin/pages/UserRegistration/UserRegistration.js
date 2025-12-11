@@ -12,6 +12,9 @@ const uniIcons = () => "../../uni_modules/uni-icons/components/uni-icons/uni-ico
 const _sfc_main = {
   __name: "UserRegistration",
   setup(__props) {
+    function hashMD5(str) {
+      return common_vendor.CryptoJS.MD5(str).toString();
+    }
     const PHONE_REG = /^[1][3-9]\d{9}$/;
     const phoneNumber = common_vendor.ref("");
     const password_one = common_vendor.ref("");
@@ -34,18 +37,18 @@ const _sfc_main = {
     };
     const handleNextClick = () => {
       if (canDoNext.value) {
+        const hashedPwd = hashMD5(password_one.value);
+        common_vendor.index.__f__("log", "at pages/UserRegistration/UserRegistration.vue:120", "注册加密后密码：", hashedPwd);
         common_vendor.index.navigateTo({
-          url: `/pages/FirstUserInformation/FirstUserInformation?phone=${phoneNumber.value}&password=${password_one.value}`
+          url: `/pages/FirstUserInformation/FirstUserInformation?phone=${phoneNumber.value}&password=${hashedPwd}`
         });
-      } else {
-        if (!isNumberReal.value && isPasswordValid.value && isPasswordSame.value && isCheck.value === false) {
-          common_vendor.index.showToast({
-            title: "请同意用户协议和隐私协议",
-            icon: "none",
-            duration: 500,
-            position: "top"
-          });
-        }
+      } else if (!isNumberReal.value && isPasswordValid.value && isPasswordSame.value && !isCheck.value) {
+        common_vendor.index.showToast({
+          title: "请同意用户协议和隐私协议",
+          icon: "none",
+          duration: 500,
+          position: "top"
+        });
       }
     };
     return (_ctx, _cache) => {
