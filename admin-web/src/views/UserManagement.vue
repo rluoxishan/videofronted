@@ -284,7 +284,7 @@ import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/message-box/style/css';
 
 /* ---------------- 类型定义 ---------------- */
-// GET接口返回类型
+// GET接口返回类型（改为POST后，响应类型不变）
 interface GetUserListRequest {
   code: number;
   data: GetUserListData;
@@ -368,7 +368,8 @@ interface FilterParams {
 }
 
 /* ---------------- 常量定义 ---------------- */
-const defaultAvatar = 'https://via.placeholder.com/120/cccccc/666666?text=头像';
+// base64格式的默认头像（无外部依赖）
+const defaultAvatar = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPGNpcmNsZSBjeD0iNjAiIGN5PSI0MCIgcj0iMzAiIGZpbGw9IiNDMkNDREMiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjgwIiByPSIyMCIgZmlsbD0iIzY2NjY2NiIvPgogIDxwYXRoIGQ9Ik0yMCAxMDBjMC0xMS4wNDYgOC45NTQtMjAgMjAtMjBoODBjMTEuMDQ2IDAgMjAgOC45NTQgMjAgMjB2MCIgc3Ryb2tlPSIjMTY1REZGIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=';
 // 替换为你的实际后端接口地址
 const API_BASE_URL = ''; 
 
@@ -470,46 +471,45 @@ const validateIntValue = (key: 'followerCountMin' | 'followerCountMax' | 'workCo
 
 /* ---------------- 接口请求函数 ---------------- */
 /**
- * 获取用户列表
+ * 获取用户列表（改为POST请求）
  */
 const fetchUserList = async () => {
   loading.value = true;
   try {
-    const params = new URLSearchParams();
-    
-    // 基础筛选参数 - 移除userId和phone参数
-    if (filters.value.username) params.append('username', filters.value.username);
-    if (filters.value.gender) params.append('gender', filters.value.gender);
-    if (filters.value.userState) params.append('userState', filters.value.userState);
-    if (filters.value.userType) params.append('userType', filters.value.userType);
+    // 构造POST请求体
+    const requestBody = {
+      // 基础筛选参数
+      username: filters.value.username,
+      gender: filters.value.gender,
+      userState: filters.value.userState,
+      userType: filters.value.userType,
+      // 粉丝数筛选（空值不传递）
+      followerCountMin: filters.value.followerCountMin !== null && filters.value.followerCountMin >= 0 
+        ? Math.floor(filters.value.followerCountMin) 
+        : undefined,
+      followerCountMax: filters.value.followerCountMax !== null && filters.value.followerCountMax >= 0 
+        ? Math.floor(filters.value.followerCountMax) 
+        : undefined,
+      // 作品数筛选（空值不传递）
+      workCountMin: filters.value.workCountMin !== null && filters.value.workCountMin >= 0 
+        ? Math.floor(filters.value.workCountMin) 
+        : undefined,
+      workCountMax: filters.value.workCountMax !== null && filters.value.workCountMax >= 0 
+        ? Math.floor(filters.value.workCountMax) 
+        : undefined,
+      // 分页参数
+      page: currentPage.value,
+      pageSize: pageSize.value
+    };
 
-    // 粉丝数筛选
-    if (filters.value.followerCountMin !== null && filters.value.followerCountMin >= 0) {
-      params.append('followerCountMin', Math.floor(filters.value.followerCountMin).toString());
-    }
-    if (filters.value.followerCountMax !== null && filters.value.followerCountMax >= 0) {
-      params.append('followerCountMax', Math.floor(filters.value.followerCountMax).toString());
-    }
-
-    // 作品数筛选
-    if (filters.value.workCountMin !== null && filters.value.workCountMin >= 0) {
-      params.append('workCountMin', Math.floor(filters.value.workCountMin).toString());
-    }
-    if (filters.value.workCountMax !== null && filters.value.workCountMax >= 0) {
-      params.append('workCountMax', Math.floor(filters.value.workCountMax).toString());
-    }
-
-    // 分页参数
-    params.append('page', currentPage.value.toString());
-    params.append('pageSize', pageSize.value.toString());
-
-    const response = await fetch(`${API_BASE_URL}/admin/management/users?${params.toString()}`, {
-      method: 'GET',
+    // POST请求配置
+    const response = await fetch(`${API_BASE_URL}/admin/management/users`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // 如有token验证，添加token
         'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
-      }
+      },
+      body: JSON.stringify(requestBody)
     });
 
     if (!response.ok) {
