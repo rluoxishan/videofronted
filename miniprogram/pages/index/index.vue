@@ -1,6 +1,6 @@
 <template>
 	<view>
-		
+		<navigationBar></navigationBar>
 	</view>
 </template>
 

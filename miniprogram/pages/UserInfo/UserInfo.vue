@@ -62,7 +62,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import uniIcons from '@/uni_modules/uni-icons/components/uni-icons/uni-icons.vue'
-import CryptoJS from 'crypto-js' // ⚠️ 注意：此行在微信小程序中仍可能出错，但按你要求暂不修改
+import CryptoJS from 'crypto-js' 
 
 const phoneReg = /^[1]([3-9])\d{9}$/
 const phoneNumber = ref('')

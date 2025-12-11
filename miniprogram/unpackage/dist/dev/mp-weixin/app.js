@@ -7,8 +7,12 @@ if (!Math) {
   "./pages/index/index.js";
   "./pages/FirstUserInformation/FirstUserInformation.js";
   "./pages/ChangeUserInformation/ChangeUserInformation.js";
+<<<<<<< Updated upstream
   "./components/navigationBar/navigationBar.js";
   "./pages/test/test.js";
+=======
+  "./pages/PascalCase/PascalCase.js";
+>>>>>>> Stashed changes
 }
 const _sfc_main = {
   onLaunch: function() {

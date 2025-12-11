@@ -5,8 +5,12 @@
     "pages/index/index",
     "pages/FirstUserInformation/FirstUserInformation",
     "pages/ChangeUserInformation/ChangeUserInformation",
+<<<<<<< Updated upstream
     "components/navigationBar/navigationBar",
     "pages/test/test"
+=======
+    "pages/PascalCase/PascalCase"
+>>>>>>> Stashed changes
   ],
   "window": {
     "navigationBarTextStyle": "black",

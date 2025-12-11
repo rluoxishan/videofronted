@@ -16,7 +16,10 @@
 		{
 			"path": "pages/index/index",
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "",
+				"app-plus": {
+					"autoBackButton": false
+				}
 			}
 		},
 		{
@@ -32,13 +35,7 @@
 			}
 		},
 		{
-			"path": "components/navigationBar/navigationBar",
-			"style": {
-				"navigationBarTitleText": ""
-			}
-		},
-		{
-			"path": "pages/test/test",
+			"path": "pages/PascalCase/PascalCase",
 			"style": {
 				"navigationBarTitleText": ""
 			}
