@@ -17,12 +17,12 @@
         >
           <i class="fa fa-users mr-2"></i>用户管理
         </RouterLink>
-        <!-- 内容管理 -->
+        <!-- 内容管理（改成作品管理） -->
         <RouterLink 
           :class="{ active: $route.path === '/content-management' }" 
           to="/content-management"
         >
-          <i class="fa fa-file-text mr-2"></i>内容管理
+          <i class="fa fa-file-text mr-2"></i>作品管理
         </RouterLink>
         <!-- 个人中心 -->
         <RouterLink 
@@ -31,12 +31,15 @@
         >
           <i class="fa fa-user mr-2"></i>个人中心
         </RouterLink>
-        <!-- 移除系统设置导航项 -->
       </nav>
     </div>
     <div class="main-content">
       <header class="layout-header">
-        <h1>{{ $route.name === 'DataOverview' ? '数据概览' : $route.name }}</h1>
+        <!-- 顶部标题+描述区域 -->
+        <div class="page-title-area">
+          <h1>{{ getPageTitle() }}</h1>
+          <p class="page-desc">{{ getPageDesc() }}</p>
+        </div>
         <!-- 红色大尺寸退出登录按钮 -->
         <button class="logout-btn" @click="handleLogout">
           <i class="fa fa-sign-out mr-1"></i>退出登录
@@ -50,30 +53,52 @@
 </template>
 
 <script setup lang="ts">
-import { RouterLink, useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus'; // 引入消息提示
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
 
-// 获取路由实例（关键：用Vue Router跳转而非页面刷新）
 const router = useRouter();
+const route = useRoute();
+
+// 根据当前路由获取页面标题
+const getPageTitle = () => {
+  switch (route.path) {
+    case '/data-overview':
+      return '数据概览';
+    case '/user-management':
+      return '用户管理';
+    case '/content-management':
+      return '作品管理';
+    case '/profile':
+      return '个人中心';
+    default:
+      return 'Admin管理系统';
+  }
+};
+
+// 根据当前路由获取页面描述
+const getPageDesc = () => {
+  switch (route.path) {
+    case '/data-overview':
+      return '查看平台核心数据统计与趋势';
+    case '/user-management':
+      return '管理平台所有用户账号信息、权限及状态';
+    case '/content-management':
+      return '管理平台所有作品信息、状态及审核';
+    case '/profile':
+      return '管理个人账号信息与安全设置';
+    default:
+      return '';
+  }
+};
 
 const handleLogout = async () => {
   try {
-    // 1. 清除所有登录相关存储（不止token，还有用户信息）
     localStorage.removeItem('token');
     localStorage.removeItem('userInfo');
-    
-    // 2. 可选：如果有Pinia/Vuex状态，清空用户状态
-    // if (userStore) userStore.clearUser();
-    
-    // 3. 使用Vue Router跳转（核心修改：避免页面刷新）
     await router.push('/login');
-    
-    // 4. 提示退出成功（提升用户体验）
     ElMessage.success('退出登录成功');
-    
   } catch (error) {
     console.error('退出登录失败：', error);
-    // 兜底：即使路由跳转失败，仍强制跳转
     router.replace('/login');
   }
 };
@@ -129,8 +154,23 @@ const handleLogout = async () => {
 .layout-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start; /* 改为顶部对齐，避免标题和按钮错位 */
   margin-bottom: 20px;
+}
+
+/* 标题+描述区域样式 */
+.page-title-area {
+  line-height: 1.4;
+}
+.page-title-area h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.page-desc {
+  margin: 4px 0 0;
+  color: #666;
+  font-size: 14px;
 }
 
 /* 红色大尺寸退出登录按钮样式 */
@@ -144,6 +184,7 @@ const handleLogout = async () => {
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s;
+  margin-top: 4px; /* 微调按钮位置，和标题对齐 */
 }
 
 .logout-btn:hover {

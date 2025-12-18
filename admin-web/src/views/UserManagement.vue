@@ -1,13 +1,6 @@
 <template>
   <section id="user-management" class="user-management-container">
     <!-- 页面标题区域 -->
-    <div class="page-header">
-      <div class="header-content">
-        <h1 class="page-title">用户管理</h1>
-        <p class="page-desc">管理平台所有用户账号信息、权限及状态</p>
-      </div>
-    </div>
-
     <!-- 筛选条件区域 -->
     <div class="filter-card card-shadow">
       <div class="filter-header">
@@ -147,7 +140,7 @@
               <th>昵称</th>
               <th>注册电话</th>
               <th>性别</th>
-              <th>角色</th> <!-- 新增：角色列 -->
+              <th>角色</th>
               <th>粉丝数</th>
               <th>作品数</th>
               <th>账号创建时间</th>
@@ -159,7 +152,7 @@
           <tbody>
             <!-- 加载状态 -->
             <tr v-if="loading" class="empty-row">
-              <td colspan="12" class="empty-cell"> <!-- 列数从11改为12 -->
+              <td colspan="12" class="empty-cell">
                 <div class="empty-state">
                   <i class="fa fa-spinner fa-spin empty-icon"></i>
                   <p class="empty-text">加载中...</p>
@@ -169,7 +162,7 @@
 
             <!-- 空数据状态 -->
             <tr v-if="!loading && userList.length === 0" class="empty-row">
-              <td colspan="12" class="empty-cell"> <!-- 列数从11改为12 -->
+              <td colspan="12" class="empty-cell">
                 <div class="empty-state">
                   <i class="fa fa-user-o empty-icon"></i>
                   <p class="empty-text">暂无用户数据</p>
@@ -178,30 +171,31 @@
             </tr>
 
             <!-- 用户数据行 -->
-            <tr 
-              v-for="(user, index) in userList" 
-              :key="user.id" 
+            <tr
+              v-for="(user, index) in userList"
+              :key="user.id"
               class="table-body-row"
               :class="index % 2 === 0 ? 'row-block-light' : 'row-block-dark'"
             >
               <td class="table-cell">{{ user.id }}</td>
               <td class="table-cell">
-                <img 
-                  :src="user.avatarUrl || defaultAvatar" 
-                  alt="用户头像" 
+                <img
+                  :src="user.avatarUrl || defaultAvatar"
+                  alt="用户头像"
                   class="avatar"
                 >
               </td>
               <td class="table-cell">{{ user.username }}</td>
-              <td class="table-cell">{{ user.phone }}</td>
+              <!-- 1. 电话号码 - 强制灰色 -->
+              <td class="table-cell" style="color: #86909C !important;">{{ user.phone }}</td>
               <td class="table-cell">
                 <span :class="['tag', getUserGenderClass(user.gender)]">
                   {{ user.gender }}
                 </span>
               </td>
-              <!-- 新增：角色列显示 -->
+              <!-- 2. 角色 - 强制灰色 【修正：参数传 user.role 而不是 user.gender】 -->
               <td class="table-cell">
-                <span :class="['tag', getUserRoleClass(user.role)]">
+                <span :class="['tag', getUserRoleClass(user.role)]" style="color: #86909C !important;">
                   {{ user.role }}
                 </span>
               </td>
@@ -211,17 +205,23 @@
               <td class="table-cell" style="font-weight: 600; color: #165DFF;">
                 {{ user.workCount }}
               </td>
-              <td class="table-cell">{{ formatDate(user.createTime) }}</td>
-              <td class="table-cell">{{ formatDate(user.activeTime) }}</td>
+              <!-- 3. 账号创建时间 - 强制灰色 -->
+              <td class="table-cell" style="color: #86909C !important;">{{ formatDate(user.createTime) }}</td>
+              <!-- 4. 活跃时间 - 强制灰色 -->
+              <td class="table-cell" style="color: #86909C !important;">{{ formatDate(user.activeTime) }}</td>
+              <!-- 5. 状态 - 正常绿色 / 禁用红色 【内联样式强制覆盖】 -->
               <td class="table-cell">
-                <span :class="['tag', getUserStatusClass(user.status)]">
+                <span
+                  :class="['tag', getUserStatusClass(user.status)]"
+                  :style="user.status === '正常' ? 'color: #00B42A !important;' : 'color: #F53F3F !important;'"
+                >
                   {{ user.status }}
                 </span>
               </td>
               <td class="table-cell operation-cell">
                 <div class="operation-buttons">
                   <!-- 禁用/启用按钮 -->
-                  <button 
+                  <button
                     class="btn btn-icon"
                     :class="user.status === '正常' ? 'btn-orange' : 'btn-success'"
                     @click="handleStatusToggle(user)"
@@ -242,8 +242,8 @@
       <div class="pagination-container">
         <div class="pagination-info">
           <span class="pagination-text">
-            共 <strong>{{ total }}</strong> 条数据，当前显示第 
-            <strong>{{ userList.length > 0 ? (currentPage - 1) * pageSize + 1 : 0 }}</strong> 
+            共 <strong>{{ total }}</strong> 条数据，当前显示第
+            <strong>{{ userList.length > 0 ? (currentPage - 1) * pageSize + 1 : 0 }}</strong>
             至 <strong>{{ Math.min(currentPage * pageSize, total) }}</strong> 条
           </span>
         </div>
@@ -373,7 +373,7 @@ interface FilterParams {
 // base64格式的默认头像（无外部依赖）
 const defaultAvatar = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPGNpcmNsZSBjeD0iNjAiIGN5PSI0MCIgcj0iMzAiIGZpbGw9IiNDMkNDREMiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjgwIiByPSIyMCIgZmlsbD0iIzY2NjY2NiIvPgogIDxwYXRoIGQ9Ik0yMCAxMDBjMC0xMS4wNDYgOC45NTQtMjAgMjAtMjBoODBjMTEuMDQ2IDAgMjAgOC45NTQgMjAgMjB2MCIgc3Ryb2tlPSIjMTY1REZGIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=';
 // 替换为你的实际后端接口地址
-const API_BASE_URL = ''; 
+const API_BASE_URL = '';
 
 // 状态映射：前端显示值 -> 后端接收值（根据后端代码调整）
 const STATUS_MAP = {
@@ -469,16 +469,16 @@ const getUserStatusClass = (status: string) => {
 const validateIntValue = (key: 'followerCountMin' | 'followerCountMax' | 'workCountMin' | 'workCountMax') => {
   const filterRef = filters.value as Record<string, number | null | string>;
   const value = filterRef[key] as number | null;
-  
+
   if (value === null) return;
-  
+
   const numValue = Number(value);
   if (isNaN(numValue)) {
     filterRef[key] = null;
     ElMessage.warning(`${key.replace(/([A-Z])/g, ' $1').trim()} 必须是数字`);
     return;
   }
-  
+
   if (numValue > 2147483647) {
     filterRef[key] = 2147483647;
     ElMessage.warning(`${key.replace(/([A-Z])/g, ' $1').trim()} 不能超过2147483647`);
@@ -486,7 +486,7 @@ const validateIntValue = (key: 'followerCountMin' | 'followerCountMax' | 'workCo
     filterRef[key] = 0;
     ElMessage.warning(`${key.replace(/([A-Z])/g, ' $1').trim()} 不能小于0`);
   }
-  
+
   filters.value = {
     ...filters.value,
     [key]: filterRef[key] as number | null
@@ -508,18 +508,18 @@ const fetchUserList = async () => {
       userState: filters.value.userState,
       userType: filters.value.userType,
       // 粉丝数筛选（空值不传递）
-      followerCountMin: filters.value.followerCountMin !== null && filters.value.followerCountMin >= 0 
-        ? Math.floor(filters.value.followerCountMin) 
+      followerCountMin: filters.value.followerCountMin !== null && filters.value.followerCountMin >= 0
+        ? Math.floor(filters.value.followerCountMin)
         : undefined,
-      followerCountMax: filters.value.followerCountMax !== null && filters.value.followerCountMax >= 0 
-        ? Math.floor(filters.value.followerCountMax) 
+      followerCountMax: filters.value.followerCountMax !== null && filters.value.followerCountMax >= 0
+        ? Math.floor(filters.value.followerCountMax)
         : undefined,
       // 作品数筛选（空值不传递）
-      workCountMin: filters.value.workCountMin !== null && filters.value.workCountMin >= 0 
-        ? Math.floor(filters.value.workCountMin) 
+      workCountMin: filters.value.workCountMin !== null && filters.value.workCountMin >= 0
+        ? Math.floor(filters.value.workCountMin)
         : undefined,
-      workCountMax: filters.value.workCountMax !== null && filters.value.workCountMax >= 0 
-        ? Math.floor(filters.value.workCountMax) 
+      workCountMax: filters.value.workCountMax !== null && filters.value.workCountMax >= 0
+        ? Math.floor(filters.value.workCountMax)
         : undefined,
       // 分页参数
       page: currentPage.value,
@@ -541,7 +541,7 @@ const fetchUserList = async () => {
     }
 
     const result: GetUserListRequest = await response.json();
-    
+
     if (result.code !== 200) {
       ElMessage.error(result.msg || '获取用户列表失败');
       userList.value = [];
@@ -563,7 +563,7 @@ const fetchUserList = async () => {
       activeTime: rawUser.activeTime || '',
       status: rawUser.userState || '正常'
     }));
-    
+
     total.value = result.data.pagination.total;
     currentPage.value = result.data.pagination.page;
     pageSize.value = result.data.pagination.pageSize;
@@ -657,7 +657,7 @@ const updateUserStatus = async (userId: number, newState: '正常' | '禁用'): 
     console.error('更新用户状态失败：', error);
     const errorMessage = error instanceof Error ? error.message : '网络异常，操作失败';
     ElMessage.error(`操作失败：${errorMessage}`);
-    
+
     // 适配后端抛出的异常提示
     if (errorMessage.includes('用户不存在')) {
       ElMessage.warning('该用户已被删除或不存在');
@@ -718,10 +718,10 @@ const changePage = (page: number) => {
 const handleStatusToggle = async (user: UserItem) => {
   const newState = user.status === '正常' ? '禁用' : '正常';
   const actionText = newState === '正常' ? '恢复正常' : '禁用账号';
-  const confirmText = newState === '正常' 
-    ? `确定要恢复用户【${user.username}】的账号正常使用吗？` 
+  const confirmText = newState === '正常'
+    ? `确定要恢复用户【${user.username}】的账号正常使用吗？`
     : `确定要禁用用户【${user.username}】的账号吗？禁用后该用户将无法登录和使用平台功能。`;
-  
+
   try {
     // 弹出确认提示框
     await ElMessageBox.confirm(
@@ -735,7 +735,7 @@ const handleStatusToggle = async (user: UserItem) => {
         draggable: true
       }
     );
-    
+
     // 调用更新接口
     const success = await updateUserStatus(user.id, newState);
     if (success) {
@@ -759,6 +759,7 @@ onMounted(() => {
 });
 </script>
 
+
 <style scoped>
 /* 全局样式变量 */
 :root {
@@ -767,11 +768,11 @@ onMounted(() => {
   --radius-lg: 8px;
   --transition-fast: 0.2s ease;
   --transition-normal: 0.3s ease;
-  
+
   --primary-color: #165DFF;
   --primary-light: #E8F3FF;
   --primary-dark: #0E42CC;
-  
+
   --success-color: #00B42A;
   --success-light: #E6FFE9;
   --warning-color: #FF7D00;
@@ -780,7 +781,7 @@ onMounted(() => {
   --danger-light: #FFEBEB;
   --info-color: #1890FF;
   --info-light: #E6F7FF;
-  
+
   --purple-color: #722ED1;
   --purple-light: #F3E8FF;
   --green-color: #00B42A;
@@ -793,7 +794,7 @@ onMounted(() => {
   --orange-light: #FFF2E8;
   --gray-color: #86909C;
   --gray-light: #F2F3F5;
-  
+
   --text-primary: #000000;
   --text-secondary: #4E5969;
   --text-placeholder: #86909C;
@@ -803,7 +804,7 @@ onMounted(() => {
   --bg-page: #f5f7fa;
   --bg-card: #FFFFFF;
   --bg-hover: #F8F9FA;
-  
+
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.15);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.2);
@@ -1205,43 +1206,36 @@ onMounted(() => {
 
 .tag-success {
   background-color: var(--success-light);
-  color: var(--success-color);
   border-color: var(--success-color);
 }
 
 .tag-danger {
   background-color: var(--danger-light);
-  color: var(--danger-color);
   border-color: var(--danger-color);
 }
 
 .tag-purple {
   background-color: var(--purple-light);
-  color: var(--purple-color);
   border-color: var(--purple-color);
 }
 
 .tag-green {
   background-color: var(--green-light);
-  color: var(--green-color);
   border-color: var(--green-color);
 }
 
 .tag-blue {
   background-color: var(--blue-light);
-  color: var(--blue-color);
   border-color: var(--blue-color);
 }
 
 .tag-pink {
   background-color: var(--pink-light);
-  color: var(--pink-color);
   border-color: var(--pink-color);
 }
 
 .tag-gray {
   background-color: var(--gray-light);
-  color: var(--gray-color);
   border-color: var(--gray-color);
 }
 
@@ -1451,59 +1445,95 @@ onMounted(() => {
   transform: translateY(-1px);
 }
 
+/* 加载中动画优化 */
+.fa-spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 禁用状态样式 */
+.btn:disabled,
+.pagination-btn:disabled,
+.pagination-number-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* 修复element图标字体问题（移除了speak属性） */
+:deep(.el-icon) {
+  font-family: "element-icons" !important;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  vertical-align: baseline;
+  display: inline-block;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 /* 响应式适配 */
 @media (max-width: 768px) {
   .filter-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .filter-actions {
     justify-content: center;
   }
-  
+
   .pagination-container {
     flex-direction: column;
     align-items: center;
     padding: 16px;
   }
-  
+
   .pagination-info {
     text-align: center;
+    margin-bottom: 12px;
   }
-  
+
   .pagination-controls {
     width: 100%;
     justify-content: center;
   }
-  
-  .pagination-btn {
-    min-width: 80px;
-    height: 40px !important;
-    font-size: 14px !important;
-  }
-  
-  .pagination-number-btn {
-    width: 40px !important;
-    height: 40px !important;
-    font-size: 14px !important;
+
+  .pagination-numbers {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
-  .operation-buttons {
-    gap: 8px !important;
+  /* 移动端表格优化 */
+  .table-container {
+    padding: 0 12px;
   }
-  
+
+  .table-cell {
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .tag {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
   .operation-buttons .btn-icon {
-    width: 90px !important;
+    width: 80px !important;
     height: 36px !important;
     font-size: 12px !important;
-  }
-  
-  .operation-buttons .btn-text {
-    font-size: 12px !important;
-  }
-  
-  .operation-buttons .btn-icon i {
-    font-size: 16px !important;
   }
 }
 </style>

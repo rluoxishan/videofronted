@@ -1,119 +1,124 @@
 <template>
-  <section id="content-management" class="content-management-container">
-    <!-- 详情弹窗（增强版） -->
-    <div v-if="showDetailModal" class="detail-modal-overlay" @click="closeDetailModal">
-      <div class="detail-modal" @click.stop>
-        <!-- 弹窗头部 -->
+  <section class="content-management-container">
+    <!-- 详情弹窗 -->
+    <div class="detail-modal-overlay" v-if="detailVisible">
+      <div class="detail-modal">
         <div class="detail-modal-header">
           <div class="header-left">
-            <h3 class="detail-title">{{ currentContent?.title }}</h3>
-            <p class="detail-subtitle">作品详情 / ID: {{ currentContent?.id }}</p>
+            <h2 class="detail-title">{{ currentContent?.content || '作品详情' }}</h2>
+            <p class="detail-subtitle">ID: {{ currentContent?.id || '无' }}</p>
           </div>
-          <div class="header-right">
-            <span :class="['status-badge', getStatusBadgeClass(currentContent?.status)]">
-              {{ getStatusText(currentContent?.status) }}
-            </span>
-            <button class="close-btn" @click="closeDetailModal" aria-label="关闭弹窗">
-              <i class="el-icon-close"></i>
-            </button>
-          </div>
+          <button class="close-btn" @click="detailVisible = false">
+            <i class="el-icon-close"></i>
+          </button>
         </div>
-
-        <!-- 弹窗主体 -->
         <div class="detail-modal-body">
           <div class="detail-content-wrapper">
-            <!-- 左侧封面区域 -->
             <div class="detail-sidebar">
               <div class="cover-container">
                 <img 
-                  :src="currentContent?.cover || defaultCover" 
+                  :src="currentContent?.resources?.[0]?.url || defaultCover" 
                   alt="作品封面" 
                   class="detail-cover"
-                  loading="lazy"
                 >
                 <div class="cover-overlay">
-                  <span class="category-tag" :class="getCategoryTagClass(currentContent?.category)">
-                    {{ getCategoryText(currentContent?.category) }}
-                  </span>
+                  <span class="category-tag">{{ currentContent?.tags?.[0]?.name || '未分类' }}</span>
                 </div>
               </div>
-              
-              <!-- 基础信息卡片 -->
               <div class="info-card">
-                <h4 class="info-card-title">基础信息</h4>
+                <h3 class="info-card-title">作品信息</h3>
                 <ul class="info-list">
                   <li class="info-item">
-                    <span class="info-label">作者：</span>
-                    <span class="info-value">{{ getAuthorText(currentContent?.author) }}</span>
+                    <span class="info-label">作者</span>
+                    <span class="info-value">{{ getAuthorText(currentContent?.publisher) }}</span>
                   </li>
                   <li class="info-item">
-                    <span class="info-label">阅读量：</span>
-                    <span class="info-value">{{ currentContent?.readCount }} 次</span>
+                    <span class="info-label">发布时间</span>
+                    <span class="info-value">{{ formatDate(currentContent?.publish_time) }}</span>
                   </li>
                   <li class="info-item">
-                    <span class="info-label">发布时间：</span>
-                    <span class="info-value">{{ formatDate(currentContent?.publishTime) }}</span>
+                    <span class="info-label">状态</span>
+                    <span class="info-value">
+                      <span :class="['tag', getStatusTagClass(currentContent?.status_1)]">
+                        {{ getStatusText(currentContent?.status_1) }}
+                      </span>
+                    </span>
+                  </li>
+                  <li class="info-item">
+                    <span class="info-label">点赞数</span>
+                    <span class="info-value">{{ currentContent?.like_count || 0 }}</span>
+                  </li>
+                  <li class="info-item">
+                    <span class="info-label">评论数</span>
+                    <span class="info-value">{{ currentContent?.comment_count || 0 }}</span>
+                  </li>
+                  <li class="info-item">
+                    <span class="info-label">浏览数</span>
+                    <span class="info-value">{{ currentContent?.view_count || 0 }}</span>
+                  </li>
+                  <li class="info-item">
+                    <span class="info-label">收藏数</span>
+                    <span class="info-value">{{ currentContent?.collect_count || 0 }}</span>
                   </li>
                 </ul>
               </div>
             </div>
-
-            <!-- 右侧详情区域 -->
             <div class="detail-main">
-              <!-- 作品简介 -->
               <div class="detail-section">
-                <h4 class="section-title">
-                  <i class="el-icon-document"></i> 作品简介
-                </h4>
-                <div class="section-content desc-content">
-                  {{ currentContent?.desc || '<p class="empty-desc">暂无作品简介</p>' }}
+                <h3 class="section-title">
+                  <i class="el-icon-tags"></i> 作品标签
+                </h3>
+                <div class="tag-list">
+                  <span v-for="tag in currentContent?.tags || []" :key="tag.id" class="tag tag-info">{{ tag.name }}</span>
+                  <span v-if="!(currentContent?.tags && currentContent.tags.length)" class="empty-text">暂无标签</span>
                 </div>
               </div>
-
-              <!-- 数据统计 -->
               <div class="detail-section">
-                <h4 class="section-title">
+                <h3 class="section-title">
                   <i class="el-icon-data-analysis"></i> 数据统计
-                </h4>
+                </h3>
                 <div class="stats-grid">
                   <div class="stat-item">
-                    <div class="stat-value">{{ currentContent?.readCount || 0 }}</div>
-                    <div class="stat-label">总阅读量</div>
+                    <span class="stat-value">{{ currentContent?.like_count || 0 }}</span>
+                    <span class="stat-label">点赞数</span>
                   </div>
                   <div class="stat-item">
-                    <div class="stat-value">{{ Math.floor((currentContent?.readCount || 0) * 0.15) }}</div>
-                    <div class="stat-label">点赞数</div>
+                    <span class="stat-value">{{ currentContent?.comment_count || 0 }}</span>
+                    <span class="stat-label">评论数</span>
                   </div>
                   <div class="stat-item">
-                    <div class="stat-value">{{ Math.floor((currentContent?.readCount || 0) * 0.08) }}</div>
-                    <div class="stat-label">评论数</div>
+                    <span class="stat-value">{{ currentContent?.view_count || 0 }}</span>
+                    <span class="stat-label">浏览数</span>
                   </div>
                   <div class="stat-item">
-                    <div class="stat-value">{{ Math.floor((currentContent?.readCount || 0) * 0.05) }}</div>
-                    <div class="stat-label">收藏数</div>
+                    <span class="stat-value">{{ currentContent?.collect_count || 0 }}</span>
+                    <span class="stat-label">收藏数</span>
                   </div>
                 </div>
               </div>
-
-              <!-- 操作日志 -->
               <div class="detail-section">
-                <h4 class="section-title">
+                <h3 class="section-title">
                   <i class="el-icon-timer"></i> 操作日志
-                </h4>
+                </h3>
                 <div class="log-list">
-                  <div class="log-item">
-                    <span class="log-time">{{ formatDate(currentContent?.publishTime) }}</span>
+                  <div class="log-item" v-if="currentContent?.publish_time">
+                    <span class="log-time">{{ formatDate(currentContent.publish_time) }}</span>
                     <span class="log-action">作品创建/发布</span>
-                    <span class="log-operator">{{ getAuthorText(currentContent?.author) }}</span>
+                    <span class="log-operator">{{ getAuthorText(currentContent.publisher) }}</span>
                   </div>
-                  <div class="log-item" v-if="currentContent?.status === 'published'">
+                  <div class="log-item" v-if="currentContent?.status_1 === 1">
                     <span class="log-time">{{ formatDate(new Date(Date.now() - 86400000).toISOString()) }}</span>
-                    <span class="log-action">审核通过</span>
+                    <span class="log-action">审核通过/允许发布</span>
                     <span class="log-operator">管理员</span>
                   </div>
-                  <div class="log-item" v-if="currentContent?.status === 'rejected'">
+                  <div class="log-item" v-if="currentContent?.status_1 === 2">
                     <span class="log-time">{{ formatDate(new Date(Date.now() - 43200000).toISOString()) }}</span>
                     <span class="log-action">审核驳回</span>
+                    <span class="log-operator">管理员</span>
+                  </div>
+                  <div class="log-item" v-if="currentContent?.rejectReason">
+                    <span class="log-time">{{ formatDate(new Date(Date.now() - 43200000).toISOString()) }}</span>
+                    <span class="log-action">驳回原因：{{ currentContent.rejectReason }}</span>
                     <span class="log-operator">管理员</span>
                   </div>
                 </div>
@@ -121,35 +126,31 @@
             </div>
           </div>
         </div>
-
-        <!-- 弹窗底部 -->
         <div class="detail-modal-footer">
           <div class="footer-left">
-            <button 
-              class="btn btn-text" 
-              @click="closeDetailModal"
-            >
+            <button class="btn btn-text" @click="detailVisible = false">
               <i class="el-icon-arrow-left"></i> 返回列表
             </button>
           </div>
           <div class="footer-right">
             <button 
-              v-if="currentContent?.status === 'review'"
+              v-if="currentContent?.status_1 === 0"
               class="btn btn-success" 
-              @click="handleAuditPass(currentContent)"
+              @click="handleAllowPublish(currentContent)"
             >
-              <i class="el-icon-check"></i> 审核通过
+              <i class="el-icon-check"></i> 允许发布
             </button>
             <button 
-              v-if="currentContent?.status === 'review'"
+              v-if="currentContent?.status_1 === 0 || currentContent?.status_1 === 1"
               class="btn btn-warning" 
-              @click="handleAuditReject(currentContent)"
+              @click="openRejectModal(currentContent)"
             >
-              <i class="el-icon-circle-close"></i> 审核驳回
+              <i class="el-icon-circle-close"></i> 驳回
             </button>
             <button 
               class="btn btn-danger" 
               @click="handleDelete(currentContent)"
+              v-if="currentContent"
             >
               <i class="el-icon-delete"></i> 删除作品
             </button>
@@ -158,11 +159,42 @@
       </div>
     </div>
 
+    <!-- 驳回弹窗 -->
+    <div class="detail-modal-overlay" v-if="rejectVisible">
+      <div class="detail-modal reject-modal">
+        <div class="detail-modal-header">
+          <div class="header-left">
+            <h2 class="detail-title">驳回作品</h2>
+            <p class="detail-subtitle">ID: {{ currentContent?.id || '无' }}</p>
+          </div>
+          <button class="close-btn" @click="rejectVisible = false">
+            <i class="el-icon-close"></i>
+          </button>
+        </div>
+        <div class="detail-modal-body">
+          <div class="reject-form">
+            <div class="form-group">
+              <label class="form-label">驳回原因 <span class="required">*</span></label>
+              <textarea 
+                v-model="rejectReason" 
+                class="form-textarea" 
+                placeholder="请输入驳回原因..."
+              ></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="detail-modal-footer">
+          <button class="btn btn-text" @click="rejectVisible = false">取消</button>
+          <button class="btn btn-danger" @click="confirmReject">确认驳回</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">内容管理</h1>
-        <p class="page-desc">管理平台所有文章/内容信息、状态及审核</p>
+        <h1 class="page-title">作品管理</h1>
+        <p class="page-desc">管理平台所有作品信息、状态及审核</p>
       </div>
     </div>
 
@@ -173,84 +205,119 @@
       </div>
       <div class="filter-body">
         <div class="filter-grid">
+          <!-- 标签筛选 -->
           <div class="filter-group">
-            <label class="filter-label">标题搜索</label>
-            <div class="filter-input-wrapper">
-              <i class="fa fa-search input-icon"></i>
+            <label class="filter-label">作品标签</label>
+            <div class="select-wrapper">
+              <select v-model="filters.tag" class="custom-select">
+                <option value="">全部</option>
+                <option value="前端">前端</option>
+                <option value="后端">后端</option>
+                <option value="UI/UX">UI/UX</option>
+                <option value="面试">面试</option>
+                <option value="性能优化">性能优化</option>
+                <option value="实战教程">实战教程</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 点赞数范围 -->
+          <div class="filter-group">
+            <label class="filter-label required-label">点赞数范围</label>
+            <div class="range-input-group">
               <input
-                type="text"
-                v-model="filters.title"
-                placeholder="请输入内容标题"
-                class="filter-input"
+                type="number"
+                v-model="filters.likeMin"
+                placeholder="最小"
+                class="range-input"
+                min="0"
+              >
+              <span class="range-separator">-</span>
+              <input
+                type="number"
+                v-model="filters.likeMax"
+                placeholder="最大"
+                class="range-input"
+                min="0"
               >
             </div>
           </div>
+
+          <!-- 评论数范围 -->
           <div class="filter-group">
-            <label class="filter-label">内容分类</label>
-            <div class="select-wrapper">
-              <select v-model="filters.category" class="custom-select">
-                <option value="">全部</option>
-                <option value="article">文章</option>
-                <option value="video">视频</option>
-                <option value="image">图文</option>
-                <option value="audio">音频</option>
-              </select>
+            <label class="filter-label required-label">评论数范围</label>
+            <div class="range-input-group">
+              <input
+                type="number"
+                v-model="filters.commentMin"
+                placeholder="最小"
+                class="range-input"
+                min="0"
+              >
+              <span class="range-separator">-</span>
+              <input
+                type="number"
+                v-model="filters.commentMax"
+                placeholder="最大"
+                class="range-input"
+                min="0"
+              >
             </div>
           </div>
+
+          <!-- 浏览量范围 -->
           <div class="filter-group">
-            <label class="filter-label">发布状态</label>
+            <label class="filter-label required-label">浏览量范围</label>
+            <div class="range-input-group">
+              <input
+                type="number"
+                v-model="filters.viewMin"
+                placeholder="最小"
+                class="range-input"
+                min="0"
+              >
+              <span class="range-separator">-</span>
+              <input
+                type="number"
+                v-model="filters.viewMax"
+                placeholder="最大"
+                class="range-input"
+                min="0"
+              >
+            </div>
+          </div>
+
+          <!-- 发布日期（单日期） -->
+          <div class="filter-group">
+            <label class="filter-label">发布日期</label>
+            <div class="date-input-wrapper">
+              <input
+                type="date"
+                v-model="filters.publishDate"
+                class="date-input"
+              >
+            </div>
+          </div>
+
+          <!-- 作品状态 -->
+          <div class="filter-group">
+            <label class="filter-label">作品状态</label>
             <div class="select-wrapper">
               <select v-model="filters.status" class="custom-select">
                 <option value="">全部</option>
-                <option value="published">已发布</option>
-                <option value="draft">草稿</option>
-                <option value="review">审核中</option>
-                <option value="rejected">已驳回</option>
-              </select>
-            </div>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">作者</label>
-            <div class="select-wrapper">
-              <select v-model="filters.author" class="custom-select">
-                <option value="">全部</option>
-                <option value="admin">管理员</option>
-                <option value="user1">张三</option>
-                <option value="user2">李四</option>
-                <option value="user3">王五</option>
-              </select>
-            </div>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">阅读量范围</label>
-            <div class="select-wrapper">
-              <select v-model="filters.readRange" class="custom-select">
-                <option value="">全部</option>
-                <option value="0-100">0-100</option>
-                <option value="101-500">101-500</option>
-                <option value="501+">500+</option>
-              </select>
-            </div>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">发布时间</label>
-            <div class="select-wrapper">
-              <select v-model="filters.publishTime" class="custom-select">
-                <option value="">全部</option>
-                <option value="today">今日</option>
-                <option value="week">本周</option>
-                <option value="month">本月</option>
-                <option value="year">本年</option>
+                <option value="0">审核中</option>
+                <option value="1">正常</option>
+                <option value="2">驳回</option>
               </select>
             </div>
           </div>
         </div>
         <div class="filter-actions">
           <button class="btn btn-primary" @click="handleFilter">
-            <i class="fa fa-search"></i> 筛选
+            <i class="el-icon-search"></i> 查询
           </button>
           <button class="btn btn-outline" @click="resetFilter">
-            <i class="fa fa-refresh"></i> 重置
+            <i class="el-icon-refresh"></i> 重置
           </button>
         </div>
       </div>
@@ -259,7 +326,7 @@
     <!-- 内容列表区域 -->
     <div class="list-card card-shadow">
       <div class="list-header">
-        <h3 class="list-title">内容列表</h3>
+        <h3 class="list-title">作品列表</h3>
       </div>
       <div class="table-container">
         <table class="data-table">
@@ -267,12 +334,14 @@
             <tr class="table-header-row">
               <th>ID</th>
               <th>封面</th>
-              <th>标题</th>
-              <th>分类</th>
+              <th>内容</th>
+              <th>标签</th>
               <th>作者</th>
-              <th>阅读量</th>
-              <th>发布状态</th>
+              <th>点赞数</th>
+              <th>评论数</th>
+              <th>浏览数</th>
               <th>发布时间</th>
+              <th>作品状态</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -286,28 +355,29 @@
               <td class="table-cell">{{ content.id }}</td>
               <td class="table-cell">
                 <img 
-                  :src="content.cover || defaultCover" 
+                  :src="content.resources?.[0]?.url || defaultCover" 
                   alt="封面" 
                   class="cover-img"
                 >
               </td>
-              <td class="table-cell content-title">{{ content.title }}</td>
+              <td class="table-cell content-title">{{ content.content }}</td>
               <td class="table-cell">
-                <span :class="['tag', getCategoryTagClass(content.category)]">
-                  {{ getCategoryText(content.category) }}
+                <span v-for="tag in content.tags?.slice(0, 2) || []" :key="tag.id" class="tag tag-info">{{ tag.name }}</span>
+                <span v-if="(content.tags?.length || 0) > 2" class="tag tag-gray">+{{ (content.tags?.length || 0) - 2 }}</span>
+              </td>
+              <td class="table-cell">{{ getAuthorText(content.publisher) }}</td>
+              <td class="table-cell">{{ content.like_count || 0 }}</td>
+              <td class="table-cell">{{ content.comment_count || 0 }}</td>
+              <td class="table-cell">{{ content.view_count || 0 }}</td>
+              <td class="table-cell">{{ formatDate(content.publish_time) }}</td>
+              <td class="table-cell">
+                <span :class="['tag', getStatusTagClass(content.status_1)]">
+                  {{ getStatusText(content.status_1) }}
                 </span>
               </td>
-              <td class="table-cell">{{ getAuthorText(content.author) }}</td>
-              <td class="table-cell">{{ content.readCount }}</td>
-              <td class="table-cell">
-                <span :class="['tag', getStatusTagClass(content.status)]">
-                  {{ getStatusText(content.status) }}
-                </span>
-              </td>
-              <td class="table-cell">{{ formatDate(content.publishTime) }}</td>
               <td class="table-cell operation-cell">
                 <div class="operation-buttons">
-                  <!-- 查看详情按钮 -->
+                  <!-- 详情按钮 -->
                   <button 
                     class="btn btn-icon btn-info"
                     @click="openDetailModal(content)"
@@ -316,16 +386,7 @@
                     <i class="el-icon-view"></i>
                     <span class="btn-text">详情</span>
                   </button>
-                  <!-- 审核按钮（仅审核中显示） -->
-                  <button 
-                    v-if="content.status === 'review'"
-                    class="btn btn-icon btn-primary"
-                    @click="handleAudit(content)"
-                    title="审核作品"
-                  >
-                    <i class="el-icon-check"></i>
-                    <span class="btn-text">审核</span>
-                  </button>
+                  
                   <!-- 删除按钮 -->
                   <button 
                     class="btn btn-icon btn-danger"
@@ -335,14 +396,37 @@
                     <i class="el-icon-delete"></i>
                     <span class="btn-text">删除</span>
                   </button>
+                  
+                  <!-- 审核按钮（下拉菜单） -->
+                  <div class="audit-dropdown" v-if="content.status_1 === 0">
+                    <button class="btn btn-icon btn-primary audit-trigger" @click="toggleAuditMenu(content.id || '')">
+                      <i class="el-icon-check"></i>
+                      <span class="btn-text">审核</span>
+                    </button>
+                    <!-- 修复核心：模板中ref变量直接用，不加.value -->
+                    <div class="audit-menu" v-show="activeAuditMenuId === (content.id || '')">
+                      <button 
+                        class="btn btn-icon audit-allow-btn"
+                        @click="handleAllowPublish(content); toggleAuditMenu('')"
+                      >
+                        <span class="btn-text">正常</span>
+                      </button>
+                      <button 
+                        class="btn btn-icon audit-reject-btn"
+                        @click="openRejectModal(content); toggleAuditMenu('')"
+                      >
+                        <span class="btn-text">驳回</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </td>
             </tr>
             <tr v-if="contentList.length === 0" class="empty-row">
-              <td colspan="9" class="empty-cell">
+              <td colspan="11" class="empty-cell">
                 <div class="empty-state">
-                  <i class="fa fa-file-text-o empty-icon"></i>
-                  <p class="empty-text">暂无内容数据</p>
+                  <i class="el-icon-file-text empty-icon"></i>
+                  <p class="empty-text">暂无作品数据</p>
                 </div>
               </td>
             </tr>
@@ -350,7 +434,7 @@
         </table>
       </div>
 
-      <!-- 分页区域 -->
+      <!-- 分页区域（适配cursor分页） -->
       <div class="pagination-container">
         <div class="pagination-info">
           <span class="pagination-text">
@@ -363,7 +447,7 @@
           <button
             class="pagination-btn"
             :disabled="currentPage === 1"
-            @click="changePage(currentPage - 1)"
+            @click="currentPage -= 1"
             :class="{ 'pagination-btn-disabled': currentPage === 1 }"
             title="上一页"
           >
@@ -376,16 +460,16 @@
               :key="p"
               class="pagination-number-btn"
               :class="{ 'pagination-btn-active': p === currentPage }"
-              @click="changePage(p)"
+              @click="currentPage = p"
             >
               {{ p }}
             </button>
           </div>
           <button
             class="pagination-btn"
-            :disabled="currentPage === totalPages"
-            @click="changePage(currentPage + 1)"
-            :class="{ 'pagination-btn-disabled': currentPage === totalPages }"
+            :disabled="!nextCursor"
+            @click="currentPage += 1"
+            :class="{ 'pagination-btn-disabled': !nextCursor }"
             title="下一页"
           >
             <span class="pagination-btn-text">下一页</span>
@@ -398,432 +482,354 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { ElMessageBox, ElMessage } from 'element-plus';
-import 'element-plus/es/components/message/style/css';
-import 'element-plus/es/components/message-box/style/css';
+import { ref, computed, onMounted } from 'vue';
+import axios from 'axios'; // 只导入基础axios，不导入类型
 
-/* ---------------- 类型定义 ---------------- */
-interface Content {
-  id: string;
-  cover?: string;
-  title: string;
-  desc?: string;
-  category: 'article' | 'video' | 'image' | 'audio';
-  author: 'admin' | 'user1' | 'user2' | 'user3';
-  readCount: number;
-  status: 'published' | 'draft' | 'review' | 'rejected';
-  publishTime: string;
+// ========== 接口类型定义（与后端完全一致） ==========
+interface RequestResponse<T = any> {
+  code: number;
+  data: T;
+  msg: string;
+  [property: string]: any;
+}
+interface Data {
+  list: List[];
+  nextCursor: string;
+  [property: string]: any;
+}
+interface List {
+  collect_count?: number;
+  comment_count?: number;
+  content?: string;
+  id?: string;
+  like_count?: number;
+  publish_time?: string;
+  publisher?: Publisher;
+  resources?: Resource[];
+  status_1?: number;
+  tags?: Tag[];
+  view_count?: number;
+  rejectReason?: string;
+  [property: string]: any;
+}
+interface Publisher {
+  avatar: string;
+  id: number;
+  name: string;
+  [property: string]: any;
+}
+interface Resource {
+  sort?: number;
+  type?: number;
+  url?: string;
+  [property: string]: any;
+}
+interface Tag {
+  id?: string;
+  name?: string;
+  [property: string]: any;
 }
 
-interface FilterParams {
-  title: string;
-  category: '' | 'article' | 'video' | 'image' | 'audio';
-  status: '' | 'published' | 'draft' | 'review' | 'rejected';
-  author: '' | 'admin' | 'user1' | 'user2' | 'user3';
-  readRange: '' | '0-100' | '101-500' | '501+';
-  publishTime: '' | 'today' | 'week' | 'month' | 'year';
-}
+// ========== 全局状态 ==========
+const activeAuditMenuId = ref(''); // ref字符串，模板中直接用
+const API_BASE_URL = ''; 
 
-/* ---------------- 常量定义 ---------------- */
-const defaultCover = 'https://via.placeholder.com/80/cccccc/666666?text=封面';
-
-// 分类文本映射
-const categoryTextMap = {
-  article: '文章',
-  video: '视频',
-  image: '图文',
-  audio: '音频'
-};
-
-// 状态文本映射
-const statusTextMap = {
-  published: '已发布',
-  draft: '草稿',
-  review: '审核中',
-  rejected: '已驳回'
-};
-
-// 作者文本映射
-const authorTextMap = {
-  admin: '管理员',
-  user1: '张三',
-  user2: '李四',
-  user3: '王五'
-};
-
-/* ---------------- 响应式数据 ---------------- */
-const filters = ref<FilterParams>({
-  title: '',
-  category: '',
-  status: '',
-  author: '',
-  readRange: '',
-  publishTime: ''
+// ========== 请求配置（适配低版本Axios，不用显式类型） ==========
+const request = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json;charset=UTF-8'
+  }
 });
 
-const showDetailModal = ref(false);
-const currentContent = ref<Content | undefined>(undefined);
-
-const rawContentList = ref<Content[]>([
-  {
-    id: '1',
-    cover: 'https://via.placeholder.com/80/165DFF/ffffff?text=文章1',
-    title: 'Vue3+Element Plus 实战教程',
-    desc: '本教程详细讲解Vue3组合式API结合Element Plus组件库的实战开发技巧，包含组件封装、状态管理、路由配置等核心知识点。通过多个实战案例，从基础到进阶，帮助开发者快速掌握Vue3生态的核心技术栈，提升前端开发效率和代码质量。',
-    category: 'article',
-    author: 'admin',
-    readCount: 892,
-    status: 'published',
-    publishTime: new Date().toISOString()
-  },
-  {
-    id: '2',
-    cover: 'https://via.placeholder.com/80/722ED1/ffffff?text=视频1',
-    title: '前端性能优化实战视频',
-    desc: '通过实际案例讲解前端性能优化的核心方法，包括资源加载优化、渲染优化、代码优化等，提升页面加载速度和用户体验。本视频包含大量实战演示，从网络请求、资源打包、浏览器渲染等多个维度讲解性能优化技巧，适合中高级前端开发者学习。',
-    category: 'video',
-    author: 'user1',
-    readCount: 456,
-    status: 'draft',
-    publishTime: new Date(Date.now() - 86400000 * 2).toISOString()
-  },
-  {
-    id: '3',
-    cover: 'https://via.placeholder.com/80/1890FF/ffffff?text=图文1',
-    title: 'UI设计规范图文指南',
-    desc: '整理了主流UI设计规范和最佳实践，包含色彩搭配、排版规范、组件设计、交互设计等内容，适合UI设计师和前端开发参考。指南涵盖了移动端和PC端的设计规范，提供了大量设计案例和代码实现方案，是UI/UX设计的必备参考资料。',
-    category: 'image',
-    author: 'user2',
-    readCount: 120,
-    status: 'review',
-    publishTime: new Date(Date.now() - 86400000 * 5).toISOString()
-  },
-  {
-    id: '4',
-    cover: 'https://via.placeholder.com/80/00B42A/ffffff?text=音频1',
-    title: '前端面试高频问题音频解析',
-    desc: '针对前端面试中常见的知识点和问题进行音频讲解，包括JavaScript基础、框架原理、工程化等，适合面试前快速复习。音频内容由资深前端架构师录制，每个问题都有详细的解析和回答思路，帮助面试者快速掌握核心知识点，提高面试通过率。',
-    category: 'audio',
-    author: 'user3',
-    readCount: 789,
-    status: 'rejected',
-    publishTime: new Date(Date.now() - 86400000 * 10).toISOString()
-  },
-  {
-    id: '5',
-    cover: 'https://via.placeholder.com/80/F53F3F/ffffff?text=文章2',
-    title: 'TypeScript 进阶用法',
-    desc: '深入讲解TypeScript的高级特性和最佳实践，包括泛型、类型守卫、装饰器、模块管理等，提升代码的可维护性和类型安全性。本文结合实际项目案例，讲解TypeScript在大型前端项目中的应用技巧，帮助开发者写出更健壮、更易维护的代码。',
-    category: 'article',
-    author: 'admin',
-    readCount: 321,
-    status: 'review',
-    publishTime: new Date(Date.now() - 86400000 * 15).toISOString()
-  }
-]);
-
-const currentPage = ref(1);
-const pageSize = ref(3);
-const total = ref(rawContentList.value.length);
-const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
-const pageList = computed(() => Array.from({ length: totalPages.value }, (_, i) => i + 1));
-
-// 筛选后的内容列表
-const contentList = computed(() => {
-  let filtered = rawContentList.value.filter(content => {
-    if (filters.value.title && !content.title.includes(filters.value.title)) return false;
-    if (filters.value.category && content.category !== filters.value.category) return false;
-    if (filters.value.status && content.status !== filters.value.status) return false;
-    if (filters.value.author && content.author !== filters.value.author) return false;
-    
-    if (filters.value.readRange) {
-      const [min, max] = filters.value.readRange.split('-');
-      if (min === '0' && max === '100' && (content.readCount < 0 || content.readCount > 100)) return false;
-      if (min === '101' && max === '500' && (content.readCount < 101 || content.readCount > 500)) return false;
-      if (min === '501+' && content.readCount < 501) return false;
+// 请求拦截器：使用any兼容低版本Axios类型
+request.interceptors.request.use(
+  (config: any) => { // 用any代替AxiosRequestConfig
+    const token = localStorage.getItem('admin-token');
+    if (token && config.headers) {
+      config.headers.Authorization = token;
     }
-    return true;
-  });
-  
-  total.value = filtered.length;
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return filtered.slice(start, end);
+    return config;
+  },
+  (error: any) => { // 用any代替AxiosError
+    return Promise.reject(error);
+  }
+);
+
+// 响应拦截器：修复返回值类型，避免Promise<never>
+request.interceptors.response.use(
+  (response: any) => { // 用any代替AxiosResponse
+    const res = response.data as RequestResponse;
+    // 登录失效处理：直接跳转，不返回Promise.reject
+    if (res.code === 401) {
+      localStorage.removeItem('admin-token');
+      window.location.href = '/login';
+      // 抛出错误但不影响类型
+      throw new Error('登录已过期，请重新登录');
+    }
+    // 业务错误处理
+    if (res.code !== 0) {
+      alert(res.msg || '请求失败');
+      throw new Error(res.msg || '请求失败');
+    }
+    // 正常返回响应
+    return response;
+  },
+  (error: any) => { // 用any代替AxiosError
+    console.error('接口请求错误:', error);
+    alert('网络异常，请稍后重试');
+    return Promise.reject(error);
+  }
+);
+
+// ========== 状态管理 ==========
+const defaultCover = 'https://picsum.photos/200/200?random=1';
+const detailVisible = ref(false);
+const rejectVisible = ref(false);
+const rejectReason = ref('');
+const currentContent = ref<List | null>(null);
+const currentPage = ref(1);
+const pageSize = ref(10);
+const total = ref(0);
+const nextCursor = ref(''); // ref字符串，模板中直接用
+const contentListData = ref<List[]>([]);
+
+// ========== 筛选条件 ==========
+interface FilterParams {
+  tag: string;
+  likeMin: number | '';
+  likeMax: number | '';
+  commentMin: number | '';
+  commentMax: number | '';
+  viewMin: number | '';
+  viewMax: number | '';
+  publishDate: string;
+  status: '' | '0' | '1' | '2';
+}
+const filters = ref<FilterParams>({
+  tag: '',
+  likeMin: '',
+  likeMax: '',
+  commentMin: '',
+  commentMax: '',
+  viewMin: '',
+  viewMax: '',
+  publishDate: '',
+  status: ''
 });
 
-/* ---------------- 工具函数 ---------------- */
-// 格式化日期
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '暂无';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }) + ' ' + date.toLocaleTimeString('zh-CN', {
-    hour: '2-digit',
-    minute: '2-digit'
+// ========== 工具函数 ==========
+const formatDate = (dateStr?: string): string => {
+  if (!dateStr) return '无';
+  const date = new Date(dateStr);
+  return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
+};
+
+const getAuthorText = (publisher?: Publisher): string => {
+  return publisher?.name || '未知作者';
+};
+
+const getStatusText = (status?: number): string => {
+  const statusMap: Record<number, string> = {
+    0: '审核中',
+    1: '正常',
+    2: '驳回'
+  };
+  return statusMap[status || -1] || '未知';
+};
+
+const getStatusTagClass = (status?: number): string => {
+  const classMap: Record<number, string> = {
+    0: 'tag-warning',
+    1: 'tag-success',
+    2: 'tag-danger'
+  };
+  return classMap[status || -1] || 'tag-gray';
+};
+
+// ========== 接口请求 ==========
+const fetchContentList = async (): Promise<void> => {
+  try {
+    const response = await request.get(`${API_BASE_URL}/visit/manager`, {
+      params: {
+        cursor: nextCursor.value || '', // 脚本中必须用.value
+        ...filters.value
+      }
+    });
+    const res = response.data as RequestResponse<Data>;
+    contentListData.value = res.data.list;
+    nextCursor.value = res.data.nextCursor;
+    total.value = contentListData.value.length;
+  } catch (error) {
+    console.error('获取作品列表失败:', error);
+  }
+};
+
+const handleAllowPublish = (content: List): void => {
+  if (!content.id) {
+    alert('作品ID不能为空');
+    return;
+  }
+  
+  request.post('/audit/allow', {
+    id: content.id
+  }).then(() => {
+    const index = contentListData.value.findIndex(item => item.id === content.id);
+    if (index !== -1) {
+      contentListData.value[index].status_1 = 1;
+      contentListData.value[index].rejectReason = '';
+    }
+    detailVisible.value = false;
+    alert('发布成功');
+  }).catch((error: any) => {
+    console.error('发布失败:', error);
   });
 };
 
-// 获取分类文本
-const getCategoryText = (category?: string) => {
-  if (!category) return '未知';
-  return categoryTextMap[category as keyof typeof categoryTextMap] || '未知';
-};
-
-// 获取状态文本
-const getStatusText = (status?: string) => {
-  if (!status) return '未知';
-  return statusTextMap[status as keyof typeof statusTextMap] || '未知';
-};
-
-// 获取作者文本
-const getAuthorText = (author?: string) => {
-  if (!author) return '未知';
-  return authorTextMap[author as keyof typeof authorTextMap] || '未知';
-};
-
-// 获取分类标签样式类
-const getCategoryTagClass = (category?: string) => {
-  if (!category) return 'tag-gray';
-  switch (category) {
-    case 'article': return 'tag-blue';
-    case 'video': return 'tag-purple';
-    case 'image': return 'tag-info';
-    case 'audio': return 'tag-green';
-    default: return 'tag-gray';
+const confirmReject = (): void => {
+  if (!rejectReason.value) {
+    alert('请输入驳回原因');
+    return;
   }
-};
-
-// 获取状态标签样式类
-const getStatusTagClass = (status?: string) => {
-  if (!status) return 'tag-gray';
-  switch (status) {
-    case 'published': return 'tag-success';
-    case 'draft': return 'tag-gray';
-    case 'review': return 'tag-warning';
-    case 'rejected': return 'tag-danger';
-    default: return 'tag-gray';
+  if (!currentContent.value || !currentContent.value.id) {
+    alert('未选中要驳回的作品');
+    return;
   }
+  
+  request.post('/admin/audit/reject', {
+    id: currentContent.value.id,
+    reason: rejectReason.value
+  }).then(() => {
+    const index = contentListData.value.findIndex(item => item.id === currentContent.value!.id);
+    if (index !== -1) {
+      contentListData.value[index].status_1 = 2;
+      contentListData.value[index].rejectReason = rejectReason.value;
+    }
+    rejectVisible.value = false;
+    detailVisible.value = false;
+    alert('驳回成功');
+  }).catch((error: any) => {
+    console.error('驳回失败:', error);
+  });
 };
 
-// 获取状态徽章样式类（增强版）
-const getStatusBadgeClass = (status?: string) => {
-  if (!status) return 'badge-gray';
-  switch (status) {
-    case 'published': return 'badge-success';
-    case 'draft': return 'badge-gray';
-    case 'review': return 'badge-warning';
-    case 'rejected': return 'badge-danger';
-    default: return 'badge-gray';
+const handleDelete = (content: List | null): void => {
+  if (!content || !content.id) {
+    alert('作品ID不能为空');
+    return;
   }
+  if (!confirm(`确定要删除作品【${content.content || '未知作品'}】吗？`)) return;
+  
+  request.delete(`/admin/content/${content.id}`).then(() => {
+    contentListData.value = contentListData.value.filter(item => item.id !== content.id);
+    total.value = contentListData.value.length;
+    alert('删除成功');
+  }).catch((error: any) => {
+    console.error('删除失败:', error);
+  });
 };
 
-/* ---------------- 核心交互函数 ---------------- */
-// 筛选
-const handleFilter = () => {
+// ========== 筛选&分页逻辑 ==========
+const contentList = computed((): List[] => {
+  let list = [...contentListData.value];
+  
+  if (filters.value.tag) {
+    list = list.filter(item => item.tags?.some(tag => tag.name === filters.value.tag));
+  }
+  
+  if (filters.value.likeMin !== '') {
+    list = list.filter(item => (item.like_count || 0) >= Number(filters.value.likeMin));
+  }
+  if (filters.value.likeMax !== '') {
+    list = list.filter(item => (item.like_count || 0) <= Number(filters.value.likeMax));
+  }
+  
+  if (filters.value.commentMin !== '') {
+    list = list.filter(item => (item.comment_count || 0) >= Number(filters.value.commentMin));
+  }
+  if (filters.value.commentMax !== '') {
+    list = list.filter(item => (item.comment_count || 0) <= Number(filters.value.commentMax));
+  }
+  
+  if (filters.value.viewMin !== '') {
+    list = list.filter(item => (item.view_count || 0) >= Number(filters.value.viewMin));
+  }
+  if (filters.value.viewMax !== '') {
+    list = list.filter(item => (item.view_count || 0) <= Number(filters.value.viewMax));
+  }
+  
+  if (filters.value.publishDate) {
+    list = list.filter(item => {
+      const itemDate = formatDate(item.publish_time);
+      return itemDate === filters.value.publishDate;
+    });
+  }
+  
+  if (filters.value.status) {
+    list = list.filter(item => item.status_1 === Number(filters.value.status));
+  }
+  
+  return list;
+});
+
+const totalPages = computed((): number => Math.ceil(total.value / pageSize.value));
+const pageList = computed((): number[] => {
+  const pages: number[] = [];
+  for (let i = 1; i <= totalPages.value; i++) {
+    pages.push(i);
+  }
+  return pages;
+});
+
+// ========== 弹窗&菜单逻辑 ==========
+const openDetailModal = (content: List): void => {
+  currentContent.value = content;
+  detailVisible.value = true;
+};
+
+const openRejectModal = (content: List): void => {
+  currentContent.value = content;
+  rejectReason.value = content.rejectReason || '';
+  rejectVisible.value = true;
+};
+
+const toggleAuditMenu = (id: string): void => {
+  activeAuditMenuId.value = id === activeAuditMenuId.value ? '' : id; // 脚本中必须用.value
+};
+
+const handleFilter = (): void => {
   currentPage.value = 1;
-  ElMessage({
-    message: '筛选成功',
-    type: 'success',
-    duration: 1500
-  });
+  nextCursor.value = '';
+  fetchContentList();
 };
 
-// 重置
-const resetFilter = () => {
+const resetFilter = (): void => {
   filters.value = {
-    title: '',
-    category: '',
-    status: '',
-    author: '',
-    readRange: '',
-    publishTime: ''
+    tag: '',
+    likeMin: '',
+    likeMax: '',
+    commentMin: '',
+    commentMax: '',
+    viewMin: '',
+    viewMax: '',
+    publishDate: '',
+    status: ''
   };
   currentPage.value = 1;
-  ElMessage({
-    message: '筛选条件已重置',
-    type: 'info',
-    duration: 1500
-  });
+  nextCursor.value = '';
+  fetchContentList();
 };
 
-// 分页
-const changePage = (page: number) => {
-  if (page < 1 || page > totalPages.value) return;
-  currentPage.value = page;
-  ElMessage({
-    message: `已切换到第 ${page} 页`,
-    type: 'info',
-    duration: 1000
-  });
-};
-
-// 打开详情弹窗
-const openDetailModal = (content: Content) => {
-  currentContent.value = content;
-  showDetailModal.value = true;
-  // 添加弹窗动画效果
-  document.body.style.overflow = 'hidden';
-};
-
-// 关闭详情弹窗
-const closeDetailModal = () => {
-  showDetailModal.value = false;
-  currentContent.value = undefined;
-  document.body.style.overflow = 'auto';
-};
-
-// 审核操作（列表页快速审核）
-const handleAudit = async (content: Content) => {
-  try {
-    const result = await ElMessageBox.confirm(
-      `请选择对作品【${content.title}】的审核结果`,
-      '审核确认',
-      {
-        confirmButtonText: '审核通过',
-        cancelButtonText: '审核驳回',
-        type: 'warning',
-        distinguishCancelAndClose: true,
-        closeOnClickModal: false
-      }
-    );
-
-    // 审核通过
-    const index = rawContentList.value.findIndex(item => item.id === content.id);
-    if (index !== -1) {
-      rawContentList.value[index].status = 'published';
-    }
-    ElMessage({
-      message: `作品【${content.title}】审核通过`,
-      type: 'success',
-      duration: 1500
-    });
-  } catch (error: any) {
-    // 审核驳回
-    if (error === 'cancel') {
-      const index = rawContentList.value.findIndex(item => item.id === content.id);
-      if (index !== -1) {
-        rawContentList.value[index].status = 'rejected';
-      }
-      ElMessage({
-        message: `作品【${content.title}】审核驳回`,
-        type: 'info',
-        duration: 1500
-      });
-    }
-  }
-};
-
-// 详情页审核通过
-const handleAuditPass = async (content: Content) => {
-  if (!content) return;
-  try {
-    await ElMessageBox.confirm(
-      `确定要审核通过作品【${content.title}】吗？`,
-      '审核通过确认',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'success'
-      }
-    );
-
-    const index = rawContentList.value.findIndex(item => item.id === content.id);
-    if (index !== -1) {
-      rawContentList.value[index].status = 'published';
-    }
-    closeDetailModal();
-    ElMessage({
-      message: `作品【${content.title}】审核通过`,
-      type: 'success',
-      duration: 1500
-    });
-  } catch (error) {
-    ElMessage({
-      message: '已取消审核通过',
-      type: 'info',
-      duration: 1500
-    });
-  }
-};
-
-// 详情页审核驳回
-const handleAuditReject = async (content: Content) => {
-  if (!content) return;
-  try {
-    await ElMessageBox.confirm(
-      `确定要驳回作品【${content.title}】吗？`,
-      '审核驳回确认',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }
-    );
-
-    const index = rawContentList.value.findIndex(item => item.id === content.id);
-    if (index !== -1) {
-      rawContentList.value[index].status = 'rejected';
-    }
-    closeDetailModal();
-    ElMessage({
-      message: `作品【${content.title}】已驳回`,
-      type: 'info',
-      duration: 1500
-    });
-  } catch (error) {
-    ElMessage({
-      message: '已取消审核驳回',
-      type: 'info',
-      duration: 1500
-    });
-  }
-};
-
-// 删除内容
-const handleDelete = async (content?: Content) => {
-  if (!content) return;
-  try {
-    await ElMessageBox.confirm(
-      `确定要删除作品【${content.title}】吗？此操作不可恢复！`,
-      '删除确认',
-      {
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }
-    );
-
-    // 执行删除
-    rawContentList.value = rawContentList.value.filter(item => item.id !== content.id);
-    if (contentList.value.length === 0 && currentPage.value > 1) {
-      currentPage.value -= 1;
-    }
-    
-    // 如果在详情页，关闭弹窗
-    if (showDetailModal.value) {
-      closeDetailModal();
-    }
-
-    ElMessage({
-      message: `作品【${content.title}】已删除`,
-      type: 'success',
-      duration: 1500
-    });
-  } catch (error) {
-    ElMessage({
-      message: '已取消删除',
-      type: 'info',
-      duration: 1500
-    });
-  }
-};
-
+// ========== 初始化 ==========
 onMounted(() => {
-  console.log('内容管理页面初始化完成，交互功能已就绪');
+  fetchContentList();
+});
+
+// 暴露给模板的变量（可选）
+defineExpose({
+  activeAuditMenuId,
+  nextCursor
 });
 </script>
 
@@ -871,7 +877,7 @@ onMounted(() => {
   --border-light: #E5E6EB;
   --border-normal: #C9CDD4;
   --border-dark: #86909C;
-  --bg-page: #010101;
+  --bg-page: #F5F7FA;
   --bg-card: #FFFFFF;
   --bg-hover: #F8F9FA;
   
@@ -1266,6 +1272,116 @@ onMounted(() => {
   gap: 12px;
 }
 
+/* ========== 核心修改1：详情弹窗按钮 - 无hover效果，固定底色 ========== */
+.detail-modal .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  /* 取消过渡动画 */
+  transition: none !important;
+  /* 强制固定样式 */
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* 详情页文本按钮 */
+.detail-modal .btn-text {
+  background-color: transparent;
+  color: var(--primary-color);
+  height: 40px;
+  padding: 0 16px;
+}
+.detail-modal .btn-text:hover {
+  background-color: transparent;
+  color: var(--primary-color);
+}
+
+/* 详情页允许发布按钮 - 固定深绿色（原hover色） */
+.detail-modal .btn-success {
+  background-color: #009924 !important;
+  color: white;
+}
+.detail-modal .btn-success:hover {
+  background-color: #009924 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* 详情页驳回按钮 - 固定橙色，无hover变化 */
+.detail-modal .btn-warning {
+  background-color: #FF7D00 !important;
+  color: white;
+}
+.detail-modal .btn-warning:hover {
+  background-color: #FF7D00 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* 详情页删除按钮 - 固定深红色（原hover色） */
+.detail-modal .btn-danger {
+  background-color: #D43737 !important;
+  color: white;
+}
+.detail-modal .btn-danger:hover {
+  background-color: #D43737 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ========== 核心修改2：驳回弹窗按钮 - 无hover效果 ========== */
+.reject-modal .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  /* 取消过渡动画 */
+  transition: none !important;
+  /* 强制固定样式 */
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* 驳回弹窗取消按钮 - 固定样式 */
+.reject-modal .btn-text {
+  background-color: transparent;
+  color: var(--primary-color);
+  height: 40px;
+  padding: 0 16px;
+}
+.reject-modal .btn-text:hover {
+  background-color: transparent;
+  color: var(--primary-color);
+}
+
+/* 驳回弹窗提交按钮 - 固定橙色，无hover变化 */
+.reject-modal .btn-warning {
+  background-color: #FF7D00 !important;
+  color: white;
+}
+.reject-modal .btn-warning:hover {
+  background-color: #FF7D00 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ---------------- 原有样式（保留不变） ---------------- */
+/* 通用按钮样式（非详情/驳回弹窗）- 保留原有hover效果 */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -1326,7 +1442,6 @@ onMounted(() => {
   box-shadow: 0 4px 12px rgba(245, 63, 63, 0.3);
 }
 
-/* ---------------- 原有样式 ---------------- */
 /* 通用卡片样式 */
 .card-shadow {
   background-color: var(--bg-card);
@@ -1473,7 +1588,7 @@ onMounted(() => {
   gap: 4px;
 }
 
-.filter-label::after {
+.required-label::after {
   content: '*';
   color: var(--danger-color);
   font-size: 12px;
@@ -1631,6 +1746,8 @@ onMounted(() => {
 .table-body-row:hover {
   background-color: #d1e7ff !important;
   transform: scale(1.005);
+  position: relative;
+  z-index: 10;
 }
 
 .table-cell {
@@ -1761,6 +1878,23 @@ onMounted(() => {
   background-color: #F53F3F !important; /* 删除-红色 */
 }
 
+/* 审核菜单按钮 - 固定颜色 */
+.audit-allow-btn {
+  background-color: #00B42A !important; /* 固定绿色 */
+  color: #FFFFFF !important;
+  width: 70px !important;
+  height: 36px !important;
+  font-size: 13px !important;
+}
+
+.audit-reject-btn {
+  background-color: #F53F3F !important; /* 固定红色 */
+  color: #FFFFFF !important;
+  width: 70px !important;
+  height: 36px !important;
+  font-size: 13px !important;
+}
+
 .operation-buttons .btn-icon i {
   font-family: 'element-icons' !important;
   font-style: normal !important;
@@ -1785,6 +1919,16 @@ onMounted(() => {
   transform: translateY(-1px);
 }
 .operation-buttons .btn-danger:hover {
+  background-color: #D43737 !important;
+  transform: translateY(-1px);
+}
+
+/* 审核按钮hover效果 */
+.audit-allow-btn:hover {
+  background-color: #009924 !important;
+  transform: translateY(-1px);
+}
+.audit-reject-btn:hover {
   background-color: #D43737 !important;
   transform: translateY(-1px);
 }
@@ -1934,6 +2078,193 @@ onMounted(() => {
   transform: translateY(-1px);
 }
 
+/* 范围输入框样式 - 缩小宽度避免覆盖 */
+.range-input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.range-input {
+  flex: 1;
+  height: 36px;
+  width: 80px;
+  padding: 0 12px;
+  border: 2px solid #E5E6EB;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.range-input:focus {
+  border-color: var(--primary-color);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+}
+
+.range-separator {
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 单日期输入框样式 */
+.date-input-wrapper {
+  width: 100%;
+}
+
+.date-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 2px solid #E5E6EB;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--text-primary);
+  background-color: #FFFFFF;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.date-input:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+}
+
+/* 审核下拉菜单样式 */
+.audit-dropdown {
+  position: relative;
+  display: inline-block;
+}
+.audit-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  background: #fff;
+  border: 1px solid #E5E6EB;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  z-index: 10;
+}
+
+/* 驳回弹窗专属样式 */
+.reject-modal {
+  max-width: 650px;
+}
+
+.reject-form {
+  padding: 24px 32px;
+}
+
+.form-group {
+  margin-bottom: 28px;
+}
+
+.form-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+}
+
+.required {
+  color: var(--danger-color);
+  margin-left: 4px;
+}
+
+.radio-group {
+  display: flex;
+  gap: 24px;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-primary);
+  padding: 6px 12px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.radio-item:hover {
+  background-color: var(--gray-light);
+}
+
+.radio-item input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary-color);
+  cursor: pointer;
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid var(--border-normal);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  transition: all 0.2s ease;
+  min-height: 120px;
+}
+
+.form-textarea:focus {
+  border-color: var(--primary-color);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+}
+
+.form-textarea::placeholder {
+  color: var(--text-placeholder);
+}
+
+/* 标签列表样式 */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+/* 弹窗滚动条样式优化 */
+.detail-modal::-webkit-scrollbar {
+  width: 6px;
+}
+
+.detail-modal::-webkit-scrollbar-track {
+  background: var(--gray-light);
+  border-radius: 3px;
+}
+
+.detail-modal::-webkit-scrollbar-thumb {
+  background: var(--border-normal);
+  border-radius: 3px;
+}
+
+.detail-modal::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-color);
+}
+
+/* 按钮禁用状态样式 */
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
 /* 响应式适配 */
 @media (max-width: 768px) {
   .filter-grid {
@@ -1952,6 +2283,7 @@ onMounted(() => {
   .detail-sidebar {
     border-right: none;
     border-bottom: 1px solid var(--border-light);
+    padding-bottom: 24px;
   }
   
   .stats-grid {
@@ -1960,68 +2292,85 @@ onMounted(() => {
   
   .log-item {
     grid-template-columns: 120px 1fr 80px;
-    font-size: 13px;
   }
   
-  .detail-modal-footer {
-    flex-direction: column;
-    gap: 16px;
-  }
-  
-  .footer-left, .footer-right {
-    width: 100%;
-    justify-content: center;
+  .operation-buttons {
+    flex-wrap: wrap;
   }
   
   .pagination-container {
     flex-direction: column;
     align-items: center;
-    padding: 16px;
   }
   
   .pagination-info {
     text-align: center;
   }
   
-  .pagination-controls {
-    width: 100%;
-    justify-content: center;
+  /* 缩小范围输入框 */
+  .range-input {
+    width: 60px;
+    height: 32px;
+    font-size: 12px;
+    padding: 0 8px;
   }
   
-  .pagination-btn {
-    min-width: 80px;
-    height: 40px !important;
-    font-size: 14px !important;
+  .range-separator {
+    font-size: 10px;
   }
   
-  .pagination-number-btn {
-    width: 40px !important;
-    height: 40px !important;
-    font-size: 14px !important;
-  }
-
-  .operation-buttons {
-    gap: 4px !important;
-  }
-  .operation-buttons .btn-icon {
-    width: 70px !important;
-    height: 36px !important;
+  /* 审核菜单按钮适配 */
+  .audit-allow-btn, .audit-reject-btn {
+    width: 60px !important;
+    height: 32px !important;
     font-size: 12px !important;
   }
-  .operation-buttons .btn-text {
-    font-size: 12px !important;
+  
+  /* 弹窗适配 */
+  .detail-modal {
+    max-width: 95%;
   }
-  .operation-buttons .btn-icon i {
-    font-size: 16px !important;
+  
+  .detail-modal-header,
+  .detail-modal-footer {
+    padding: 16px 20px;
   }
+  
+  .detail-sidebar,
+  .detail-main {
+    padding: 20px;
+  }
+}
 
+@media (max-width: 480px) {
+  .content-management-container {
+    padding: 16px;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .log-item {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  
+  .filter-card {
+    padding: 16px;
+  }
+  
+  .list-header {
+    padding: 16px;
+  }
+  
+  .table-cell {
+    padding: 12px 8px;
+  }
+  
   .cover-img {
     width: 60px;
     height: 45px;
-  }
-
-  .content-title {
-    max-width: 120px;
   }
 }
 </style>
