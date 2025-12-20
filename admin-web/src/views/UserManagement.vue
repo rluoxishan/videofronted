@@ -1404,7 +1404,7 @@ onMounted(() => {
 
 .pagination-btn-active {
   background-color: var(--primary-color);
-  color: #FFFFFF !important;
+  color: #000cf4 !important;
   border-color: var(--primary-color);
   box-shadow: 0 4px 8px rgba(22, 93, 255, 0.3);
 }
@@ -1413,8 +1413,8 @@ onMounted(() => {
   opacity: 0.6 !important;
   cursor: not-allowed;
   color: #86909C !important;
-  background-color: #F5F7FA !important;
-  border-color: #E5E6EB !important;
+  background-color: #0267fe !important;
+  border-color: #0931fa !important;
 }
 
 .pagination-numbers {

@@ -15,12 +15,35 @@
         <div class="detail-modal-body">
           <div class="detail-content-wrapper">
             <div class="detail-sidebar">
-              <div class="cover-container">
-                <img 
-                  :src="currentContent?.resources?.[0]?.url || defaultCover" 
-                  alt="作品封面" 
-                  class="detail-cover"
-                >
+              <!-- 核心修改1：多图片展示容器 -->
+              <div class="multi-resource-container">
+                <!-- 视频资源（单条） -->
+                <div v-if="isVideoResource(currentContent?.resources?.[0])" class="video-cover-container">
+                  <img 
+                    :src="getVideoCoverSync(currentContent?.resources?.[0])" 
+                    alt="视频封面" 
+                    class="detail-cover"
+                    @click="openMediaPreview(currentContent?.resources?.[0])"
+                  >
+                  <div class="video-play-icon">
+                    <i class="el-icon-video-play"></i>
+                  </div>
+                </div>
+                <!-- 图片资源（多条） -->
+                <div v-else class="image-grid-container">
+                  <div 
+                    v-for="(resource, idx) in currentContent?.resources || []" 
+                    :key="idx" 
+                    class="image-grid-item"
+                  >
+                    <img 
+                      :src="getFullResourceUrl(resource?.url)" 
+                      :alt="`作品图片${idx+1}`" 
+                      class="detail-cover"
+                      @click="openMediaPreview(resource)"
+                    >
+                  </div>
+                </div>
                 <div class="cover-overlay">
                   <span class="category-tag">{{ currentContent?.tags?.[0]?.name || '未分类' }}</span>
                 </div>
@@ -159,6 +182,41 @@
       </div>
     </div>
 
+    <!-- 媒体预览弹窗（修复视频播放+统一图片尺寸） -->
+    <!-- 媒体预览弹窗（修复视频播放+统一图片尺寸） -->
+  <div class="media-preview-overlay" v-if="mediaPreviewVisible" @click="mediaPreviewVisible = false">
+    <div class="media-preview-container" @click.stop>
+      <button class="media-preview-close" @click="mediaPreviewVisible = false">
+        <i class="el-icon-close"></i>
+      </button>
+        <!-- 图片预览（统一尺寸） -->
+        <img 
+          v-if="previewMediaType === 'image'"
+          :src="previewMediaUrl" 
+          alt="作品预览" 
+          class="preview-img"
+        >
+        <!-- 视频预览（修复播放问题） -->
+        <video 
+          v-if="previewMediaType === 'video'"
+          :src="previewMediaUrl" 
+          controls 
+          class="preview-video"
+          :poster="previewMediaPoster"
+          preload="auto"
+          playsinline
+          webkit-playsinline
+          x5-playsinline
+          muted
+          @loadeddata="handleVideoLoaded"
+          @error="handleVideoError"
+          @canplay="handleVideoCanPlay"
+        >
+          您的浏览器不支持HTML5视频播放
+        </video>
+      </div>
+    </div>
+
     <!-- 驳回弹窗 -->
     <div class="detail-modal-overlay" v-if="rejectVisible">
       <div class="detail-modal reject-modal">
@@ -195,6 +253,93 @@
       <div class="header-content">
         <h1 class="page-title">作品管理</h1>
         <p class="page-desc">管理平台所有作品信息、状态及审核</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" @click="openUploadModal = true">
+          <i class="el-icon-upload"></i> 上传作品
+        </button>
+      </div>
+    </div>
+
+    <!-- 作品上传弹窗（支持图片/视频） -->
+    <div class="detail-modal-overlay" v-if="openUploadModal">
+      <div class="detail-modal upload-modal">
+        <div class="detail-modal-header">
+          <div class="header-left">
+            <h2 class="detail-title">上传新作品</h2>
+          </div>
+          <button class="close-btn" @click="openUploadModal = false">
+            <i class="el-icon-close"></i>
+          </button>
+        </div>
+        <div class="detail-modal-body">
+          <!-- 拖放上传区域 -->
+          <div 
+            class="drop-area"
+            @dragenter.prevent
+            @dragover.prevent
+            @drop="handleDrop"
+            :class="{ 'drop-area-active': isDragOver }"
+          >
+            <input type="file" ref="fileInput" accept="image/*,video/*" @change="handleFileSelect" hidden>
+            <div class="drop-area-content">
+              <i class="el-icon-upload el-icon--big"></i>
+              <p class="drop-text">拖放文件到此处，或<span class="click-text" @click="triggerFileInput">点击上传</span></p>
+              <p class="drop-tip">支持 JPG/PNG/WebP 图片，MP4(H.264) 视频，单文件不超过 50MB</p>
+            </div>
+            <!-- 已选择文件预览 -->
+            <div class="file-preview" v-if="selectedFile">
+              <div v-if="selectedFile.type.startsWith('image/')" class="preview-content">
+                <img :src="filePreviewUrl" alt="预览图" class="preview-img">
+              </div>
+              <div v-if="selectedFile.type.startsWith('video/')" class="preview-content">
+                <video :src="filePreviewUrl" controls class="preview-video" :poster="getVideoPreviewPoster()"></video>
+              </div>
+              <div class="file-info">
+                <span class="file-name">{{ selectedFile.name }}</span>
+                <span class="file-size">{{ formatFileSize(selectedFile.size) }}</span>
+              </div>
+              <button class="remove-file" @click="clearFile">
+                <i class="el-icon-delete"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 作品信息表单 -->
+          <div class="upload-form" v-if="selectedFile">
+            <div class="form-group">
+              <label class="form-label">作品名称 <span class="required">*</span></label>
+              <input 
+                v-model="uploadForm.content" 
+                type="text" 
+                class="form-input" 
+                placeholder="请输入作品名称"
+              >
+            </div>
+            <div class="form-group">
+              <label class="form-label">作品标签 <span class="required">*</span></label>
+              <select v-model="uploadForm.tag" class="custom-select">
+                <option value="">请选择标签</option>
+                <option value="前端">前端</option>
+                <option value="后端">后端</option>
+                <option value="UI/UX">UI/UX</option>
+                <option value="面试">面试</option>
+                <option value="性能优化">性能优化</option>
+                <option value="实战教程">实战教程</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="detail-modal-footer" v-if="openUploadModal">
+          <button class="btn btn-text" @click="openUploadModal = false">取消</button>
+          <button 
+            class="btn btn-primary" 
+            @click="handleUpload"
+            :disabled="!selectedFile || !uploadForm.content || !uploadForm.tag"
+          >
+            <i class="el-icon-check"></i> 确认上传
+          </button>
+        </div>
       </div>
     </div>
 
@@ -311,6 +456,18 @@
               </select>
             </div>
           </div>
+
+          <!-- 媒体类型筛选 -->
+          <div class="filter-group">
+            <label class="filter-label">媒体类型</label>
+            <div class="select-wrapper">
+              <select v-model="filters.mediaType" class="custom-select">
+                <option value="">全部</option>
+                <option value="image">图片</option>
+                <option value="video">视频</option>
+              </select>
+            </div>
+          </div>
         </div>
         <div class="filter-actions">
           <button class="btn btn-primary" @click="handleFilter">
@@ -333,7 +490,8 @@
           <thead>
             <tr class="table-header-row">
               <th>ID</th>
-              <th>封面</th>
+              <!-- 核心修改3：列表封面列支持多图展示 -->
+              <th>封面/资源</th>
               <th>内容</th>
               <th>标签</th>
               <th>作者</th>
@@ -341,6 +499,7 @@
               <th>评论数</th>
               <th>浏览数</th>
               <th>发布时间</th>
+              <th>媒体类型</th>
               <th>作品状态</th>
               <th>操作</th>
             </tr>
@@ -354,11 +513,40 @@
             >
               <td class="table-cell">{{ content.id }}</td>
               <td class="table-cell">
-                <img 
-                  :src="content.resources?.[0]?.url || defaultCover" 
-                  alt="封面" 
-                  class="cover-img"
-                >
+                <!-- 列表中多资源展示容器 -->
+                <div class="table-resource-container">
+                  <!-- 视频资源 -->
+                  <div v-if="isVideoResource(content.resources?.[0])" class="video-cover-container table-video-container">
+                    <img 
+                      :src="getVideoCoverSync(content.resources?.[0])" 
+                      alt="视频封面" 
+                      class="cover-img"
+                      @click="openMediaPreview(content.resources?.[0])"
+                    >
+                    <div class="video-play-icon-sm">
+                      <i class="el-icon-video-play"></i>
+                    </div>
+                  </div>
+                  <!-- 图片资源（多图） -->
+                  <div v-else class="table-image-grid">
+                    <div 
+                      v-for="(resource, idx) in (content.resources || []).slice(0, 4)" 
+                      :key="idx" 
+                      class="table-image-item"
+                    >
+                      <img 
+                        :src="getFullResourceUrl(resource?.url)" 
+                        :alt="`图片${idx+1}`" 
+                        class="cover-img"
+                        @click="openMediaPreview(resource)"
+                      >
+                    </div>
+                    <!-- 多图数量提示 -->
+                    <div v-if="(content.resources?.length || 0) > 4" class="table-image-more">
+                      +{{ (content.resources?.length || 0) - 4 }}
+                    </div>
+                  </div>
+                </div>
               </td>
               <td class="table-cell content-title">{{ content.content }}</td>
               <td class="table-cell">
@@ -370,6 +558,11 @@
               <td class="table-cell">{{ content.comment_count || 0 }}</td>
               <td class="table-cell">{{ content.view_count || 0 }}</td>
               <td class="table-cell">{{ formatDate(content.publish_time) }}</td>
+              <td class="table-cell">
+                <span class="tag" :class="isVideoResource(content.resources?.[0]) ? 'tag-warning' : 'tag-info'">
+                  {{ isVideoResource(content.resources?.[0]) ? '视频' : `图片(${content.resources?.length || 1})` }}
+                </span>
+              </td>
               <td class="table-cell">
                 <span :class="['tag', getStatusTagClass(content.status_1)]">
                   {{ getStatusText(content.status_1) }}
@@ -403,7 +596,6 @@
                       <i class="el-icon-check"></i>
                       <span class="btn-text">审核</span>
                     </button>
-                    <!-- 修复核心：模板中ref变量直接用，不加.value -->
                     <div class="audit-menu" v-show="activeAuditMenuId === (content.id || '')">
                       <button 
                         class="btn btn-icon audit-allow-btn"
@@ -423,7 +615,7 @@
               </td>
             </tr>
             <tr v-if="contentList.length === 0" class="empty-row">
-              <td colspan="11" class="empty-cell">
+              <td colspan="12" class="empty-cell">
                 <div class="empty-state">
                   <i class="el-icon-file-text empty-icon"></i>
                   <p class="empty-text">暂无作品数据</p>
@@ -434,8 +626,8 @@
         </table>
       </div>
 
-      <!-- 分页区域（适配cursor分页） -->
-      <div class="pagination-container">
+      <!-- 原有分页区域（隐藏） -->
+      <div class="pagination-container" style="display: none;">
         <div class="pagination-info">
           <span class="pagination-text">
             共 <strong>{{ total }}</strong> 条数据，当前显示第 
@@ -447,7 +639,7 @@
           <button
             class="pagination-btn"
             :disabled="currentPage === 1"
-            @click="currentPage -= 1"
+            @click="handlePrevPage"
             :class="{ 'pagination-btn-disabled': currentPage === 1 }"
             title="上一页"
           >
@@ -460,7 +652,7 @@
               :key="p"
               class="pagination-number-btn"
               :class="{ 'pagination-btn-active': p === currentPage }"
-              @click="currentPage = p"
+              @click="jumpToPage(p)"
             >
               {{ p }}
             </button>
@@ -468,7 +660,7 @@
           <button
             class="pagination-btn"
             :disabled="!nextCursor"
-            @click="currentPage += 1"
+            @click="handleNextPage"
             :class="{ 'pagination-btn-disabled': !nextCursor }"
             title="下一页"
           >
@@ -477,26 +669,36 @@
           </button>
         </div>
       </div>
+
+      <!-- 无限滚动加载提示 -->
+      <div class="load-more-container" v-if="!isNoMoreData">
+        <span v-if="isLoading" class="loading-spinner"></span>
+        <span v-if="isLoading">加载中...</span>
+        <span v-else-if="!hasMoreData">没有更多作品了</span>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import axios from 'axios'; // 只导入基础axios，不导入类型
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue';
+import axios from 'axios';
 
-// ========== 接口类型定义（与后端完全一致） ==========
-interface RequestResponse<T = any> {
+// ========== 接口类型定义 ==========
+interface Request {
   code: number;
-  data: T;
+  data: Data;
   msg: string;
   [property: string]: any;
 }
+
 interface Data {
+  hasmore: string;
   list: List[];
   nextCursor: string;
   [property: string]: any;
 }
+
 interface List {
   collect_count?: number;
   comment_count?: number;
@@ -512,18 +714,22 @@ interface List {
   rejectReason?: string;
   [property: string]: any;
 }
+
 interface Publisher {
-  avatar: string;
+  avatar: null | string;
   id: number;
   name: string;
   [property: string]: any;
 }
+
 interface Resource {
   sort?: number;
-  type?: number;
+  type?: number; // 1=图片，2=视频
   url?: string;
+  coverUrl?: string; // 视频封面地址
   [property: string]: any;
 }
+
 interface Tag {
   id?: string;
   name?: string;
@@ -531,57 +737,25 @@ interface Tag {
 }
 
 // ========== 全局状态 ==========
-const activeAuditMenuId = ref(''); // ref字符串，模板中直接用
-const API_BASE_URL = ''; 
+const activeAuditMenuId = ref('');
+const API_BASE_URL = 'http://localhost:8080';
 
-// ========== 请求配置（适配低版本Axios，不用显式类型） ==========
-const request = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json;charset=UTF-8'
-  }
+// ========== 上传相关状态 ==========
+const openUploadModal = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+const selectedFile = ref<File | null>(null);
+const filePreviewUrl = ref('');
+const isDragOver = ref(false);
+const uploadForm = ref({
+  content: '',
+  tag: ''
 });
 
-// 请求拦截器：使用any兼容低版本Axios类型
-request.interceptors.request.use(
-  (config: any) => { // 用any代替AxiosRequestConfig
-    const token = localStorage.getItem('admin-token');
-    if (token && config.headers) {
-      config.headers.Authorization = token;
-    }
-    return config;
-  },
-  (error: any) => { // 用any代替AxiosError
-    return Promise.reject(error);
-  }
-);
-
-// 响应拦截器：修复返回值类型，避免Promise<never>
-request.interceptors.response.use(
-  (response: any) => { // 用any代替AxiosResponse
-    const res = response.data as RequestResponse;
-    // 登录失效处理：直接跳转，不返回Promise.reject
-    if (res.code === 401) {
-      localStorage.removeItem('admin-token');
-      window.location.href = '/login';
-      // 抛出错误但不影响类型
-      throw new Error('登录已过期，请重新登录');
-    }
-    // 业务错误处理
-    if (res.code !== 0) {
-      alert(res.msg || '请求失败');
-      throw new Error(res.msg || '请求失败');
-    }
-    // 正常返回响应
-    return response;
-  },
-  (error: any) => { // 用any代替AxiosError
-    console.error('接口请求错误:', error);
-    alert('网络异常，请稍后重试');
-    return Promise.reject(error);
-  }
-);
+// ========== 媒体预览相关状态（修复视频封面和播放问题） ==========
+const mediaPreviewVisible = ref(false);
+const previewMediaUrl = ref('');
+const previewMediaType = ref<'image' | 'video'>('image');
+const previewMediaPoster = ref(''); // 新增：视频预览封面
 
 // ========== 状态管理 ==========
 const defaultCover = 'https://picsum.photos/200/200?random=1';
@@ -592,10 +766,21 @@ const currentContent = ref<List | null>(null);
 const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
-const nextCursor = ref(''); // ref字符串，模板中直接用
+const nextCursor = ref('');
 const contentListData = ref<List[]>([]);
+const allContentList = ref<List[]>([]);
 
-// ========== 筛选条件 ==========
+// ========== 无限滚动相关状态（核心新增） ==========
+const isLoading = ref(false);         // 是否正在加载数据
+const hasMoreData = ref(true);        // 是否还有更多数据
+const isNoMoreData = computed(() => !hasMoreData.value && allContentList.value.length > 0);
+const loadedContentIds = ref<Set<string>>(new Set()); // 已加载的作品ID，防止重复
+
+// ========== 视频封面缓存相关（修复TS 2801报错） ==========
+const videoCovers = ref<Record<string, string>>({}); // 缓存视频封面
+const coverLoadingMap = ref<Record<string, boolean>>({}); // 标记是否正在加载（boolean类型）
+
+// ========== 筛选条件（增加媒体类型） ==========
 interface FilterParams {
   tag: string;
   likeMin: number | '';
@@ -606,6 +791,7 @@ interface FilterParams {
   viewMax: number | '';
   publishDate: string;
   status: '' | '0' | '1' | '2';
+  mediaType: '' | 'image' | 'video'; // 新增：媒体类型筛选
 }
 const filters = ref<FilterParams>({
   tag: '',
@@ -616,20 +802,78 @@ const filters = ref<FilterParams>({
   viewMin: '',
   viewMax: '',
   publishDate: '',
-  status: ''
+  status: '',
+  mediaType: ''
 });
 
+// ========== 请求配置 ==========
+const request = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json;charset=UTF-8'
+  }
+});
+
+// 请求拦截器
+request.interceptors.request.use(
+  (config: any) => {
+    const token = localStorage.getItem('admin-token');
+    if (token && config.headers) {
+      config.headers.Authorization = token;
+    }
+    return config;
+  },
+  (error: any) => {
+    return Promise.reject(error);
+  }
+);
+
+// 响应拦截器
+request.interceptors.response.use(
+  (response: any) => {
+    const res = response.data as Request;
+    if (res.code === 401) {
+      localStorage.removeItem('admin-token');
+      window.location.href = '/login';
+      throw new Error('登录已过期，请重新登录');
+    }
+    
+    const successCodes = [0, 200];
+    if (!successCodes.includes(res.code)) {
+      alert(res.msg || '请求失败');
+      throw new Error(res.msg || '请求失败');
+    }
+    
+    return response;
+  },
+  (error: any) => {
+    console.error('接口请求错误:', error);
+    alert('网络异常，请稍后重试');
+    return Promise.reject(error);
+  }
+);
+
 // ========== 工具函数 ==========
+/**
+ * 格式化日期
+ */
 const formatDate = (dateStr?: string): string => {
   if (!dateStr) return '无';
   const date = new Date(dateStr);
   return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
 };
 
+/**
+ * 获取作者名称
+ */
 const getAuthorText = (publisher?: Publisher): string => {
   return publisher?.name || '未知作者';
 };
 
+/**
+ * 获取状态文本
+ */
 const getStatusText = (status?: number): string => {
   const statusMap: Record<number, string> = {
     0: '审核中',
@@ -639,6 +883,9 @@ const getStatusText = (status?: number): string => {
   return statusMap[status || -1] || '未知';
 };
 
+/**
+ * 获取状态标签样式类
+ */
 const getStatusTagClass = (status?: number): string => {
   const classMap: Record<number, string> = {
     0: 'tag-warning',
@@ -648,24 +895,378 @@ const getStatusTagClass = (status?: number): string => {
   return classMap[status || -1] || 'tag-gray';
 };
 
-// ========== 接口请求 ==========
-const fetchContentList = async (): Promise<void> => {
-  try {
-    const response = await request.get(`${API_BASE_URL}/visit/manager`, {
-      params: {
-        cursor: nextCursor.value || '', // 脚本中必须用.value
-        ...filters.value
+/**
+ * 拼接完整的资源URL
+ */
+const getFullResourceUrl = (url?: string): string => {
+  if (!url) return defaultCover;
+  return url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+};
+
+/**
+ * 格式化文件大小
+ */
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+};
+
+/**
+ * 判断是否为视频资源
+ */
+const isVideoResource = (resource?: Resource): boolean => {
+  if (!resource) return false;
+  // 方式1：通过type字段判断（1=图片，2=视频）
+  if (resource.type === 2) return true;
+  // 方式2：通过URL后缀判断（兜底方案）
+  if (resource.url) {
+    const videoExtensions = ['.mp4']; // 仅支持H.264编码的MP4
+    return videoExtensions.some(ext => resource.url?.toLowerCase().endsWith(ext));
+  }
+  return false;
+};
+
+/**
+ * 同步获取视频封面（供模板 src 直接绑定）
+ * @param resource 视频资源
+ * @returns 封面URL（string类型）
+ */
+const getVideoCoverSync = (resource?: Resource): string => {
+  if (!resource) return defaultCover;
+
+  // 1. 优先使用已缓存的封面
+  const videoUrl = getFullResourceUrl(resource.url);
+  if (videoCovers.value[videoUrl]) {
+    return videoCovers.value[videoUrl];
+  }
+
+  // 2. 其次使用后端返回的封面
+  if (resource.coverUrl) {
+    const coverUrl = getFullResourceUrl(resource.coverUrl);
+    videoCovers.value[videoUrl] = coverUrl; // 缓存后端封面
+    return coverUrl;
+  }
+
+  // 3. 最后返回默认封面，并触发异步加载真实封面
+  getVideoCoverAsync(resource);
+  return defaultCover;
+};
+
+/**
+ * 异步获取视频封面（内部使用，生成后更新缓存）
+ * @param resource 视频资源
+ * @returns 封面URL
+ */
+const getVideoCoverAsync = async (resource?: Resource): Promise<string> => {
+  if (!resource) return defaultCover;
+
+  const videoUrl = getFullResourceUrl(resource.url);
+  // 缓存命中，直接返回
+  if (videoCovers.value[videoUrl]) {
+    return videoCovers.value[videoUrl];
+  }
+
+  // 修复TS 2801：判断boolean类型的加载状态
+  if (coverLoadingMap.value[videoUrl]) {
+    // 等待加载完成（最多等待5秒）
+    let waitCount = 0;
+    while (coverLoadingMap.value[videoUrl] && waitCount < 100) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      waitCount++;
+    }
+    return videoCovers.value[videoUrl] || defaultCover;
+  }
+
+  // 定义异步截取逻辑
+  const loadCover = async (): Promise<string> => {
+    try {
+      return new Promise((resolve) => {
+        const video = document.createElement('video');
+        video.src = videoUrl;
+        video.preload = 'metadata';
+        video.crossOrigin = 'anonymous'; // 解决跨域问题
+        video.muted = true; // 静音避免自动播放限制
+
+        // 元数据加载完成后截取第一帧
+        video.onloadedmetadata = () => {
+          // 跳转到第0.5秒（避免开头黑屏）
+          video.currentTime = Math.max(0.5, video.duration * 0.05) || 0.5;
+        };
+
+        // 帧加载完成后绘制canvas
+        video.onseeked = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth || 200;
+          canvas.height = video.videoHeight || 200;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const coverUrl = canvas.toDataURL('image/jpeg');
+            videoCovers.value[videoUrl] = coverUrl; // 更新缓存
+            resolve(coverUrl);
+          } else {
+            resolve(defaultCover);
+          }
+        };
+
+        // 加载失败返回默认封面
+        video.onerror = () => {
+          console.error('视频封面加载失败：', videoUrl);
+          resolve(defaultCover);
+        };
+      });
+    } catch (error) {
+      console.error('截取视频封面失败：', error);
+      return defaultCover;
+    } finally {
+      // 标记为加载完成
+      coverLoadingMap.value[videoUrl] = false;
+    }
+  };
+
+  // 标记为正在加载
+  coverLoadingMap.value[videoUrl] = true;
+  const result = await loadCover();
+  return result;
+};
+
+/**
+ * 获取视频预览封面（上传预览用）
+ */
+const getVideoPreviewPoster = () => {
+  if (!selectedFile.value || !selectedFile.value.type.startsWith('video/')) {
+    return defaultCover;
+  }
+  
+  // 同步返回默认封面，异步生成真实封面
+  setTimeout(() => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.src = filePreviewUrl.value;
+    video.muted = true;
+    
+    video.onloadedmetadata = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 200;
+      canvas.height = video.videoHeight || 200;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        video.currentTime = 0.5;
+        video.onseeked = () => {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          filePreviewUrl.value = canvas.toDataURL('image/jpeg');
+        };
       }
-    });
-    const res = response.data as RequestResponse<Data>;
-    contentListData.value = res.data.list;
-    nextCursor.value = res.data.nextCursor;
-    total.value = contentListData.value.length;
-  } catch (error) {
-    console.error('获取作品列表失败:', error);
+    };
+  }, 100);
+  
+  return defaultCover;
+};
+
+// ========== 视频播放修复方法 ==========
+const handleVideoError = (e: Event) => {
+  const video = e.target as HTMLVideoElement;
+  console.error('视频播放错误：', e, video.src);
+  alert('视频播放失败，请检查：\n1. 视频格式是否为MP4(H.264编码)\n2. 视频地址是否可访问\n3. 浏览器是否支持HTML5视频播放');
+  mediaPreviewVisible.value = false;
+};
+
+const handleVideoLoaded = (e: Event) => {
+  const video = e.target as HTMLVideoElement;
+  // 强制加载视频帧，修复黑屏
+  video.currentTime = 0.1;
+  video.load(); // 重新加载确保帧渲染
+};
+
+const handleVideoCanPlay = (e: Event) => {
+  const video = e.target as HTMLVideoElement;
+  // 视频可播放时，强制渲染第一帧
+  video.currentTime = 0.01;
+};
+
+// ========== 上传相关方法 ==========
+const triggerFileInput = () => {
+  fileInput.value?.click();
+};
+
+const handleFileSelect = (e: Event) => {
+  const target = e.target as HTMLInputElement;
+  const files = target.files;
+  if (files && files.length > 0) {
+    handleFiles(files);
+  }
+  target.value = '';
+};
+
+const handleDrop = (e: DragEvent) => {
+  e.preventDefault();
+  isDragOver.value = false;
+  const files = e.dataTransfer?.files;
+  if (files && files.length > 0) {
+    handleFiles(files);
   }
 };
 
+const handleFiles = (files: FileList) => {
+  const file = files[0];
+  // 校验文件类型（仅支持MP4视频）
+  if (!file.type.startsWith('image/') && !(file.type === 'video/mp4')) {
+    alert('请上传图片或MP4格式的视频文件（推荐H.264编码）');
+    return;
+  }
+  // 校验文件大小（图片5MB，视频50MB）
+  const maxSize = file.type.startsWith('image/') ? 5 * 1024 * 1024 : 50 * 1024 * 1024;
+  if (file.size > maxSize) {
+    alert(`文件大小不能超过${file.type.startsWith('image/') ? '5MB' : '50MB'}`);
+    return;
+  }
+  
+  // 保存文件并生成预览地址
+  selectedFile.value = file;
+  filePreviewUrl.value = URL.createObjectURL(file);
+};
+
+const clearFile = () => {
+  selectedFile.value = null;
+  filePreviewUrl.value = '';
+  uploadForm.value.content = '';
+  uploadForm.value.tag = '';
+};
+
+const handleUpload = async () => {
+  if (!selectedFile.value) return;
+  
+  const formData = new FormData();
+  formData.append('file', selectedFile.value);
+  formData.append('content', uploadForm.value.content);
+  formData.append('tag', uploadForm.value.tag);
+  // 标记文件类型
+  formData.append('mediaType', selectedFile.value.type.startsWith('image/') ? 'image' : 'video');
+  
+  try {
+    const response = await axios.post(`${API_BASE_URL}/admin/works/upload`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        'Authorization': localStorage.getItem('admin-token') || ''
+      }
+    });
+    
+    const res = response.data as Request;
+    if (res.code === 200) {
+      alert('作品上传成功！');
+      openUploadModal.value = false;
+      clearFile();
+      fetchContentList(true);
+    } else {
+      alert(`上传失败：${res.msg || '未知错误'}`);
+    }
+  } catch (error) {
+    console.error('上传失败：', error);
+    alert('网络异常，上传失败，请稍后重试');
+  }
+};
+
+// ========== 媒体预览方法（修复视频播放和封面问题） ==========
+const openMediaPreview = async (resource?: Resource) => {
+  if (!resource || !resource.url) return;
+  
+  console.log('视频资源数据：', resource); // 调试日志
+  previewMediaUrl.value = getFullResourceUrl(resource.url);
+  previewMediaType.value = isVideoResource(resource) ? 'video' : 'image';
+  
+  // 视频预览：异步获取封面并更新
+  if (previewMediaType.value === 'video') {
+    // 先显示默认封面
+    previewMediaPoster.value = getVideoCoverSync(resource);
+    try {
+      // 异步加载真实封面，完成后更新
+      const realCover = await getVideoCoverAsync(resource);
+      previewMediaPoster.value = realCover;
+      console.log('封面地址：', previewMediaPoster.value); // 调试日志
+    } catch (error) {
+      console.error('加载视频预览封面失败：', error);
+    }
+  }
+  
+  mediaPreviewVisible.value = true;
+};
+
+// ========== 接口请求（改造为无限滚动加载） ==========
+const fetchContentList = async (reset: boolean = true): Promise<void> => {
+  // 如果正在加载，直接返回
+  if (isLoading.value) return;
+  
+  try {
+    isLoading.value = true;
+    
+    if (reset) {
+      allContentList.value = [];
+      currentPage.value = 1;
+      nextCursor.value = '';
+      hasMoreData.value = true;
+      loadedContentIds.value.clear(); // 重置已加载ID
+    }
+    
+    const response = await request.get(`/visit/recommend`, {
+      params: {
+        cursor: nextCursor.value || '',
+        pageSize: pageSize.value,
+        ...filters.value
+      }
+    });
+    const res = response.data as Request;
+    
+    const newList = res.data.list || [];
+    
+    // 过滤重复数据（核心修复：防止作品重复）
+    const uniqueNewList = newList.filter(item => {
+      const id = item.id || '';
+      if (id && !loadedContentIds.value.has(id)) {
+        loadedContentIds.value.add(id);
+        return true;
+      }
+      return false;
+    });
+    
+    if (reset) {
+      allContentList.value = uniqueNewList;
+    } else {
+      allContentList.value = [...allContentList.value, ...uniqueNewList];
+    }
+    
+    nextCursor.value = res.data.nextCursor || '';
+    contentListData.value = [...allContentList.value];
+    total.value = allContentList.value.length;
+    
+    // 判断是否还有更多数据
+    hasMoreData.value = res.data.hasmore === 'true' && !!nextCursor.value && uniqueNewList.length > 0;
+    
+  } catch (error) {
+    console.error('获取作品列表失败:', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+// ========== 无限滚动加载方法（核心新增） ==========
+const handleScroll = () => {
+  // 距离底部200px时加载更多
+  const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+  const scrollHeight = document.documentElement.scrollHeight || document.body.scrollHeight;
+  const clientHeight = document.documentElement.clientHeight || window.innerHeight;
+  
+  if (
+    scrollTop + clientHeight >= scrollHeight - 200 && 
+    !isLoading.value && 
+    hasMoreData.value
+  ) {
+    fetchContentList(false);
+  }
+};
+
+// ========== 审核相关方法 ==========
 const handleAllowPublish = (content: List): void => {
   if (!content.id) {
     alert('作品ID不能为空');
@@ -674,14 +1275,18 @@ const handleAllowPublish = (content: List): void => {
   
   request.post('/audit/allow', {
     id: content.id
-  }).then(() => {
-    const index = contentListData.value.findIndex(item => item.id === content.id);
-    if (index !== -1) {
-      contentListData.value[index].status_1 = 1;
-      contentListData.value[index].rejectReason = '';
+  }).then((response: any) => {
+    const res = response.data as Request;
+    if (res.code === 200) {
+      const index = allContentList.value.findIndex(item => item.id === content.id);
+      if (index !== -1) {
+        allContentList.value[index].status_1 = 1;
+        allContentList.value[index].rejectReason = '';
+        contentListData.value = [...allContentList.value];
+      }
+      detailVisible.value = false;
+      alert('发布成功');
     }
-    detailVisible.value = false;
-    alert('发布成功');
   }).catch((error: any) => {
     console.error('发布失败:', error);
   });
@@ -700,15 +1305,19 @@ const confirmReject = (): void => {
   request.post('/admin/audit/reject', {
     id: currentContent.value.id,
     reason: rejectReason.value
-  }).then(() => {
-    const index = contentListData.value.findIndex(item => item.id === currentContent.value!.id);
-    if (index !== -1) {
-      contentListData.value[index].status_1 = 2;
-      contentListData.value[index].rejectReason = rejectReason.value;
+  }).then((response: any) => {
+    const res = response.data as Request;
+    if (res.code === 200) {
+      const index = allContentList.value.findIndex(item => item.id === currentContent.value!.id);
+      if (index !== -1) {
+        allContentList.value[index].status_1 = 2;
+        allContentList.value[index].rejectReason = rejectReason.value;
+        contentListData.value = [...allContentList.value];
+      }
+      rejectVisible.value = false;
+      detailVisible.value = false;
+      alert('驳回成功');
     }
-    rejectVisible.value = false;
-    detailVisible.value = false;
-    alert('驳回成功');
   }).catch((error: any) => {
     console.error('驳回失败:', error);
   });
@@ -721,23 +1330,51 @@ const handleDelete = (content: List | null): void => {
   }
   if (!confirm(`确定要删除作品【${content.content || '未知作品'}】吗？`)) return;
   
-  request.delete(`/admin/content/${content.id}`).then(() => {
-    contentListData.value = contentListData.value.filter(item => item.id !== content.id);
-    total.value = contentListData.value.length;
-    alert('删除成功');
+  request.delete(`/admin/content/${content.id}`).then((response: any) => {
+    const res = response.data as Request;
+    if (res.code === 200) {
+      // 从列表和已加载ID中移除
+      allContentList.value = allContentList.value.filter(item => item.id !== content.id);
+      loadedContentIds.value.delete(content.id || '');
+      contentListData.value = [...allContentList.value];
+      total.value = allContentList.value.length;
+      alert('删除成功');
+    }
   }).catch((error: any) => {
     console.error('删除失败:', error);
   });
 };
 
-// ========== 筛选&分页逻辑 ==========
+// ========== 分页逻辑（保留但隐藏） ==========
+const handlePrevPage = (): void => {
+  if (currentPage.value > 1) {
+    currentPage.value -= 1;
+    fetchContentList(false);
+  }
+};
+
+const handleNextPage = (): void => {
+  if (nextCursor.value) {
+    currentPage.value += 1;
+    fetchContentList(false);
+  }
+};
+
+const jumpToPage = (page: number): void => {
+  currentPage.value = page;
+  fetchContentList(false);
+};
+
+// ========== 筛选逻辑（增加媒体类型筛选） ==========
 const contentList = computed((): List[] => {
   let list = [...contentListData.value];
   
+  // 标签筛选
   if (filters.value.tag) {
     list = list.filter(item => item.tags?.some(tag => tag.name === filters.value.tag));
   }
   
+  // 点赞数筛选
   if (filters.value.likeMin !== '') {
     list = list.filter(item => (item.like_count || 0) >= Number(filters.value.likeMin));
   }
@@ -745,6 +1382,7 @@ const contentList = computed((): List[] => {
     list = list.filter(item => (item.like_count || 0) <= Number(filters.value.likeMax));
   }
   
+  // 评论数筛选
   if (filters.value.commentMin !== '') {
     list = list.filter(item => (item.comment_count || 0) >= Number(filters.value.commentMin));
   }
@@ -752,6 +1390,7 @@ const contentList = computed((): List[] => {
     list = list.filter(item => (item.comment_count || 0) <= Number(filters.value.commentMax));
   }
   
+  // 浏览数筛选
   if (filters.value.viewMin !== '') {
     list = list.filter(item => (item.view_count || 0) >= Number(filters.value.viewMin));
   }
@@ -759,6 +1398,7 @@ const contentList = computed((): List[] => {
     list = list.filter(item => (item.view_count || 0) <= Number(filters.value.viewMax));
   }
   
+  // 发布日期筛选
   if (filters.value.publishDate) {
     list = list.filter(item => {
       const itemDate = formatDate(item.publish_time);
@@ -766,17 +1406,30 @@ const contentList = computed((): List[] => {
     });
   }
   
+  // 状态筛选
   if (filters.value.status) {
     list = list.filter(item => item.status_1 === Number(filters.value.status));
+  }
+  
+  // 媒体类型筛选
+  if (filters.value.mediaType) {
+    list = list.filter(item => {
+      const isVideo = isVideoResource(item.resources?.[0]);
+      return filters.value.mediaType === 'image' ? !isVideo : isVideo;
+    });
   }
   
   return list;
 });
 
+// 计算总页数
 const totalPages = computed((): number => Math.ceil(total.value / pageSize.value));
+
+// 生成页码列表
 const pageList = computed((): number[] => {
   const pages: number[] = [];
-  for (let i = 1; i <= totalPages.value; i++) {
+  const maxPage = Math.min(totalPages.value, 5);
+  for (let i = 1; i <= maxPage; i++) {
     pages.push(i);
   }
   return pages;
@@ -795,13 +1448,13 @@ const openRejectModal = (content: List): void => {
 };
 
 const toggleAuditMenu = (id: string): void => {
-  activeAuditMenuId.value = id === activeAuditMenuId.value ? '' : id; // 脚本中必须用.value
+  activeAuditMenuId.value = id === activeAuditMenuId.value ? '' : id;
 };
 
 const handleFilter = (): void => {
   currentPage.value = 1;
   nextCursor.value = '';
-  fetchContentList();
+  fetchContentList(true);
 };
 
 const resetFilter = (): void => {
@@ -814,24 +1467,38 @@ const resetFilter = (): void => {
     viewMin: '',
     viewMax: '',
     publishDate: '',
-    status: ''
+    status: '',
+    mediaType: ''
   };
   currentPage.value = 1;
   nextCursor.value = '';
-  fetchContentList();
+  fetchContentList(true);
 };
 
-// ========== 初始化 ==========
-onMounted(() => {
-  fetchContentList();
+// ========== 监听拖拽状态 ==========
+watch(isDragOver, (val) => {
+  // 拖拽动画效果
 });
 
-// 暴露给模板的变量（可选）
+// ========== 初始化和清理 ==========
+onMounted(() => {
+  fetchContentList();
+  // 添加滚动监听
+  window.addEventListener('scroll', handleScroll);
+});
+
+onUnmounted(() => {
+  // 移除滚动监听，防止内存泄漏
+  window.removeEventListener('scroll', handleScroll);
+});
+
+// 暴露变量
 defineExpose({
   activeAuditMenuId,
   nextCursor
 });
 </script>
+
 
 <style scoped>
 :root {
@@ -1056,6 +1723,67 @@ defineExpose({
   overflow: hidden;
   box-shadow: var(--shadow-md);
   border: 1px solid var(--border-light);
+  cursor: pointer;
+}
+
+/* 视频封面容器样式 */
+.video-cover-container {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  background-color: #000;
+}
+
+/* 视频播放图标样式 */
+.video-play-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px;
+  height: 60px;
+  background-color: rgba(22, 93, 255, 0.8);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24px;
+  z-index: 10;
+  transition: all var(--transition-fast);
+}
+.video-play-icon::after {
+  content: '▶';
+  font-size: 20px;
+  margin-left: 5px;
+}
+
+.video-play-icon:hover {
+  background-color: var(--primary-color);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* 列表中视频封面的小播放图标 */
+.video-play-icon-sm {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  background-color: rgba(22, 93, 255, 0.8);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  z-index: 10;
+}
+.video-play-icon-sm::after {
+  content: '▶';
+  font-size: 10px;
+  margin-left: 3px;
 }
 
 .detail-cover {
@@ -1063,6 +1791,14 @@ defineExpose({
   height: 200px;
   object-fit: cover;
   transition: transform 0.3s ease;
+}
+
+/* 视频封面特殊处理 */
+.video-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
 }
 
 .cover-container:hover .detail-cover {
@@ -1285,9 +2021,7 @@ defineExpose({
   font-weight: 600;
   cursor: pointer;
   border: none;
-  /* 取消过渡动画 */
   transition: none !important;
-  /* 强制固定样式 */
   transform: none !important;
   box-shadow: none !important;
 }
@@ -1304,7 +2038,7 @@ defineExpose({
   color: var(--primary-color);
 }
 
-/* 详情页允许发布按钮 - 固定深绿色（原hover色） */
+/* 详情页允许发布按钮 - 固定深绿色 */
 .detail-modal .btn-success {
   background-color: #009924 !important;
   color: white;
@@ -1315,7 +2049,7 @@ defineExpose({
   box-shadow: none !important;
 }
 
-/* 详情页驳回按钮 - 固定橙色，无hover变化 */
+/* 详情页驳回按钮 - 固定橙色 */
 .detail-modal .btn-warning {
   background-color: #FF7D00 !important;
   color: white;
@@ -1326,7 +2060,7 @@ defineExpose({
   box-shadow: none !important;
 }
 
-/* 详情页删除按钮 - 固定深红色（原hover色） */
+/* 详情页删除按钮 - 固定深红色 */
 .detail-modal .btn-danger {
   background-color: #D43737 !important;
   color: white;
@@ -1350,9 +2084,7 @@ defineExpose({
   font-weight: 600;
   cursor: pointer;
   border: none;
-  /* 取消过渡动画 */
   transition: none !important;
-  /* 强制固定样式 */
   transform: none !important;
   box-shadow: none !important;
 }
@@ -1369,7 +2101,7 @@ defineExpose({
   color: var(--primary-color);
 }
 
-/* 驳回弹窗提交按钮 - 固定橙色，无hover变化 */
+/* 驳回弹窗提交按钮 - 固定橙色 */
 .reject-modal .btn-warning {
   background-color: #FF7D00 !important;
   color: white;
@@ -1380,8 +2112,131 @@ defineExpose({
   box-shadow: none !important;
 }
 
+/* ========== 核心优化：媒体预览弹窗样式（统一尺寸+修复视频播放） ========== */
+.media-preview-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+  pointer-events: auto;
+}
+
+/* 统一预览容器尺寸 */
+.media-preview-container {
+  position: relative;
+  width: 80vw; /* 固定宽度为视口的80% */
+  height: 80vh; /* 固定高度为视口的80% */
+  max-width: 1200px; /* 最大宽度限制 */
+  max-height: 800px; /* 最大高度限制 */
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000; /* 黑色背景统一视觉 */
+}
+@keyframes scaleIn {
+  from { 
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to { 
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.media-preview-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(245, 63, 63, 0.8);
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.media-preview-close::after {
+  content: '×';
+  font-size: 20px;
+}
+
+.media-preview-close:hover {
+  background-color: var(--danger-color);
+  transform: rotate(90deg);
+}
+
+/* 统一图片预览尺寸 */
+.preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* 保持比例，完整显示 */
+  display: block;
+}
+/* 修复视频播放 - 兼容所有浏览器的视频播放 */
+.preview-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: #000;
+  outline: none;
+  border: none;
+}
+/* ---------------- 无限滚动相关样式 ---------------- */
+/* 隐藏原有分页控件 */
+.pagination-container {
+  display: none !important;
+}
+
+/* 加载更多提示样式 */
+.load-more-container {
+  padding: 20px;
+  text-align: center;
+  color: #86909C;
+  font-size: 14px;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(22, 93, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #165DFF;
+  animation: spin 1s ease-in-out infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.no-more-data {
+  color: var(--gray-color);
+  font-size: 14px;
+  padding: 20px;
+  text-align: center;
+}
+
 /* ---------------- 原有样式（保留不变） ---------------- */
-/* 通用按钮样式（非详情/驳回弹窗）- 保留原有hover效果 */
+/* 通用按钮样式 */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -1765,6 +2620,20 @@ defineExpose({
   border-radius: var(--radius-sm);
   object-fit: cover;
   border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+
+.cover-img:hover {
+  transform: scale(1.05);
+}
+
+/* 列表中视频封面特殊样式 */
+.table-video-cover {
+  position: relative;
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
 /* 内容标题样式 */
@@ -1869,18 +2738,18 @@ defineExpose({
 
 /* 操作按钮配色 */
 .operation-buttons .btn-info {
-  background-color: #1890FF !important; /* 详情-浅蓝色 */
+  background-color: #1890FF !important;
 }
 .operation-buttons .btn-primary {
-  background-color: #165DFF !important; /* 审核-主蓝 */
+  background-color: #165DFF !important;
 }
 .operation-buttons .btn-danger {
-  background-color: #F53F3F !important; /* 删除-红色 */
+  background-color: #F53F3F !important;
 }
 
 /* 审核菜单按钮 - 固定颜色 */
 .audit-allow-btn {
-  background-color: #00B42A !important; /* 固定绿色 */
+  background-color: #00B42A !important;
   color: #FFFFFF !important;
   width: 70px !important;
   height: 36px !important;
@@ -1888,7 +2757,7 @@ defineExpose({
 }
 
 .audit-reject-btn {
-  background-color: #F53F3F !important; /* 固定红色 */
+  background-color: #F53F3F !important;
   color: #FFFFFF !important;
   width: 70px !important;
   height: 36px !important;
@@ -1963,122 +2832,7 @@ defineExpose({
   margin: 0;
 }
 
-/* 分页样式 */
-.pagination-container {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px 24px;
-  border-top: 2px solid var(--primary-light);
-  background: var(--primary-light);
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.pagination-info {
-  flex: 1;
-  min-width: 200px;
-}
-
-.pagination-text {
-  font-size: 15px !important;
-  color: #000000 !important;
-  font-weight: 500 !important;
-  line-height: 1.6 !important;
-  letter-spacing: 0.5px !important;
-}
-
-.pagination-text strong {
-  color: var(--primary-color) !important;
-  font-weight: 700 !important;
-  font-size: 16px !important;
-}
-
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.pagination-btn {
-  height: 44px !important;
-  padding: 0 16px !important;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-normal);
-  background-color: var(--bg-card);
-  color: #000000 !important;
-  font-size: 15px !important;
-  font-weight: 500 !important;
-  cursor: pointer;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  transition: all var(--transition-fast);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-  gap: 8px;
-  min-width: 100px;
-}
-
-.pagination-btn i {
-  font-size: 18px !important;
-}
-
-.pagination-btn-text {
-  font-size: 15px !important;
-  color: inherit !important;
-}
-
-.pagination-btn:hover:not(.pagination-btn-disabled) {
-  border-color: var(--primary-color);
-  color: var(--primary-color) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.12);
-}
-
-.pagination-btn-active {
-  background-color: var(--primary-color);
-  color: #FFFFFF !important;
-  border-color: var(--primary-color);
-  box-shadow: 0 4px 8px rgba(22, 93, 255, 0.3);
-}
-
-.pagination-btn-disabled {
-  opacity: 0.6 !important;
-  cursor: not-allowed;
-  color: #86909C !important;
-  background-color: #F5F7FA !important;
-  border-color: #E5E6EB !important;
-}
-
-.pagination-numbers {
-  display: flex;
-  gap: 8px;
-}
-
-.pagination-number-btn {
-  width: 44px !important;
-  height: 44px !important;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-normal);
-  background-color: var(--bg-card);
-  color: #000000 !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  cursor: pointer;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  transition: all var(--transition-fast);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-}
-
-.pagination-number-btn:hover:not(.pagination-btn-active) {
-  border-color: var(--primary-color);
-  color: var(--primary-color) !important;
-  transform: translateY(-1px);
-}
-
-/* 范围输入框样式 - 缩小宽度避免覆盖 */
+/* 范围输入框样式 */
 .range-input-group {
   display: flex;
   align-items: center;
@@ -2340,6 +3094,14 @@ defineExpose({
   .detail-main {
     padding: 20px;
   }
+
+  /* 响应式下媒体预览弹窗适配 */
+  .media-preview-container {
+    width: 95vw;
+    height: 70vh;
+    max-width: none;
+    max-height: none;
+  }
 }
 
 @media (max-width: 480px) {
@@ -2374,3 +3136,5 @@ defineExpose({
   }
 }
 </style>
+
+
