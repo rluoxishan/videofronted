@@ -19,7 +19,7 @@
                 alt="视频封面" 
                 class="media-cover"
                 @click="openMediaPreview(currentContent?.resources?.[0])"
-              >
+              />
               <div class="video-play-icon">
                 <i class="el-icon-video-play"></i>
               </div>
@@ -36,7 +36,7 @@
                   :alt="`作品图片${idx+1}`" 
                   class="media-cover"
                   @click="openMediaPreview(resource)"
-                >
+                />
               </div>
             </div>
           </div>
@@ -63,10 +63,14 @@
                 </span>
               </span>
             </div>
-            <!-- 显示驳回原因 -->
-            <div class="info-row" v-if="currentContent?.status_1 === 2 && currentContent.rejectReason">
-              <span class="info-label">驳回原因:</span>
-              <span class="info-value reject-reason">{{ currentContent.rejectReason }}</span>
+            <!-- 显示操作原因 -->
+            <div class="info-row" v-if="currentContent?.status_1 === 0 && currentContent.operateReason">
+              <span class="info-label">下架原因:</span>
+              <span class="info-value reject-reason">{{ currentContent.operateReason }}</span>
+            </div>
+            <div class="info-row" v-else-if="currentContent?.status_1 === 1 && currentContent.operateReason">
+              <span class="info-label">恢复正常原因:</span>
+              <span class="info-value">{{ currentContent.operateReason }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">标签:</span>
@@ -102,20 +106,13 @@
             返回列表
           </button>
           <div class="btn-group" v-if="currentContent">
-            <!-- 状态操作按钮 -->
+            <!-- 状态切换按钮：根据status_1显示不同文字 -->
             <button 
-              v-if="currentContent.status_1 !== 1"
-              class="btn btn-success" 
-              @click="handleSetStatus(currentContent, 1)"
+              class="btn"
+              :class="currentContent.status_1 === 1 ? 'btn-warning' : 'btn-success'"
+              @click="openStatusModal(currentContent)"
             >
-              设为正常
-            </button>
-            <button 
-              v-if="currentContent.status_1 !== 2"
-              class="btn btn-warning" 
-              @click="openRejectModal(currentContent)"
-            >
-              驳回
+              {{ currentContent.status_1 === 1 ? '下架' : '设为正常' }}
             </button>
           </div>
         </div>
@@ -133,7 +130,7 @@
           :src="previewMediaUrl" 
           alt="作品预览" 
           class="preview-img"
-        >
+        />
         <video 
           v-if="previewMediaType === 'video'"
           :src="previewMediaUrl" 
@@ -148,78 +145,172 @@
       </div>
     </div>
 
-    <!-- 驳回弹窗 -->
-    <div class="modal-overlay" v-if="rejectVisible" @click="rejectVisible = false">
+    <!-- 状态操作弹窗（下架/正常） -->
+    <div class="modal-overlay" v-if="operateVisible" @click="operateVisible = false">
       <div class="detail-modal simple-modal reject-modal" @click.stop>
         <div class="detail-modal-header">
-          <h2 class="detail-title">驳回作品</h2>
-          <button class="close-btn" @click="rejectVisible = false">
+          <h2 class="detail-title">{{ operateTargetStatus === 0 ? '下架作品' : '恢复作品正常状态' }}</h2>
+          <button class="close-btn" @click="operateVisible = false">
             <i class="el-icon-close"></i>
           </button>
         </div>
         <div class="detail-modal-body simple-body">
-          <div class="form-group">
-            <label class="form-label">驳回原因 <span class="required">*</span></label>
+          <!-- 下架时显示理由输入框（无字数限制） -->
+          <div v-if="operateTargetStatus === 0" class="form-group">
+            <label class="form-label">下架原因 <span class="required">*</span></label>
             <textarea 
-              v-model="rejectReason" 
+              v-model="operateReason" 
               class="form-textarea" 
-              placeholder="请输入驳回原因..."
+              placeholder="请输入下架原因..."
               rows="4"
             ></textarea>
           </div>
+          
+          <!-- 设为正常时显示提示文本 -->
+          <div v-else class="normal-tip">
+            <p>确认将该作品恢复为正常展示状态？</p>
+            <p class="tip-text">系统将自动填写操作理由，无需手动输入。</p>
+          </div>
         </div>
         <div class="detail-modal-footer simple-footer">
-          <button class="btn btn-default" @click="rejectVisible = false">取消</button>
-          <button class="btn btn-danger" @click="confirmReject">确认驳回</button>
+          <button class="btn btn-default" @click="operateVisible = false">取消</button>
+          <button 
+            class="btn" 
+            :class="operateTargetStatus === 0 ? 'btn-danger' : 'btn-success'"
+            @click="confirmOperate"
+            :disabled="operateTargetStatus === 0 && !operateReason.trim()"
+          >
+            {{ operateTargetStatus === 0 ? '确认下架' : '确认恢复正常' }}
+          </button>
         </div>
       </div>
     </div>
 
     <!-- 页面头部 -->
-    <div class="page-header">
-      <h1 class="page-title">作品管理</h1>
-      <p class="page-desc">管理平台所有作品信息、状态及审核</p>
-    </div>
+  
 
-    <!-- 筛选区域 -->
+    <!-- 高级筛选区域（最终修复版） -->
     <div class="filter-card">
       <div class="filter-body">
         <div class="filter-grid">
+          <!-- 发布时间范围 -->
           <div class="filter-group">
-            <label class="filter-label">作品标签</label>
-            <select v-model="filters.tag" class="custom-select" @change="handleFilter">
-              <option value="">全部</option>
-              <option value="前端">前端</option>
-              <option value="后端">后端</option>
-              <option value="UI/UX">UI/UX</option>
-              <option value="面试">面试</option>
-              <option value="性能优化">性能优化</option>
-              <option value="实战教程">实战教程</option>
-            </select>
+            <label class="filter-label">发布时间范围</label>
+            <el-date-picker
+              v-model="searchParams.publish_time_range"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              value-format="YYYY-MM-DD HH:mm:ss"
+              :picker-options="datePickerOptions"
+              clearable
+            ></el-date-picker>
           </div>
 
+          <!-- 核心修复：作品状态筛选（单选，仅正常/下架） -->
           <div class="filter-group">
             <label class="filter-label">作品状态</label>
-            <select v-model="filters.status" class="custom-select" @change="handleFilter">
-              <option value="">全部</option>
-              <option value="0">审核中</option>
-              <option value="1">正常</option>
-              <option value="2">驳回</option>
-            </select>
+            <el-select
+              v-model="statusFilterSingle"
+              placeholder="选择状态"
+              clearable
+            >
+              <el-option label="正常" value="1"></el-option>
+              <el-option label="已下架" value="0"></el-option>
+            </el-select>
           </div>
 
+          <!-- 标签筛选（支持并集搜索，逗号分隔） -->
           <div class="filter-group">
-            <label class="filter-label">媒体类型</label>
-            <select v-model="filters.mediaType" class="custom-select" @change="handleFilter">
-              <option value="">全部</option>
-              <option value="image">图片</option>
-              <option value="video">视频</option>
-            </select>
+            <label class="filter-label">作品标签（并集搜索）</label>
+            <el-autocomplete
+              v-model="tagFilterInput"
+              placeholder="输入标签关键词（多个标签用逗号分隔）"
+              :fetch-suggestions="queryTags"
+              clearable
+              @select="handleTagSelect"
+              @clear="handleTagClear"
+              @input="handleTagInput"
+            />
+            <div class="tag-tips">
+              <small>提示：输入多个标签用逗号分隔，将搜索包含任意一个标签的作品</small>
+            </div>
           </div>
         </div>
+
+        <!-- 数据范围筛选 -->
+        <div class="filter-grid mt-20">
+          <!-- 点赞数范围 -->
+          <div class="filter-group">
+            <label class="filter-label">点赞数范围</label>
+            <div class="number-range">
+              <el-input
+                v-model.number="searchParams.like_count_range[0]"
+                placeholder="最小值"
+                type="number"
+                min="0"
+                clearable
+              ></el-input>
+              <span class="range-sep">-</span>
+              <el-input
+                v-model.number="searchParams.like_count_range[1]"
+                placeholder="最大值"
+                type="number"
+                min="0"
+                clearable
+              ></el-input>
+            </div>
+          </div>
+
+          <!-- 评论数范围 -->
+          <div class="filter-group">
+            <label class="filter-label">评论数范围</label>
+            <div class="number-range">
+              <el-input
+                v-model.number="searchParams.comment_count_range[0]"
+                placeholder="最小值"
+                type="number"
+                min="0"
+                clearable
+              ></el-input>
+              <span class="range-sep">-</span>
+              <el-input
+                v-model.number="searchParams.comment_count_range[1]"
+                placeholder="最大值"
+                type="number"
+                min="0"
+                clearable
+              ></el-input>
+            </div>
+          </div>
+
+          <!-- 浏览数范围 -->
+          <div class="filter-group">
+            <label class="filter-label">浏览数范围</label>
+            <div class="number-range">
+              <el-input
+                v-model.number="searchParams.view_count_range[0]"
+                placeholder="最小值"
+                type="number"
+                min="0"
+                clearable
+              ></el-input>
+              <span class="range-sep">-</span>
+              <el-input
+                v-model.number="searchParams.view_count_range[1]"
+                placeholder="最大值"
+                type="number"
+                min="0"
+                clearable
+              ></el-input>
+            </div>
+          </div>
+        </div>
+
         <div class="filter-actions">
-          <button class="btn btn-primary" @click="handleFilter">查询</button>
-          <button class="btn btn-default" @click="resetFilter">重置</button>
+          <button class="btn btn-primary" @click="handleSearch">搜索</button>
+          <button class="btn btn-default" @click="resetSearch">重置</button>
         </div>
       </div>
     </div>
@@ -254,7 +345,7 @@
                       alt="视频封面" 
                       class="cover-img"
                       @click="openMediaPreview(content.resources?.[0])"
-                    >
+                    />
                     <div class="video-play-icon-sm">
                       <i class="el-icon-video-play"></i>
                     </div>
@@ -270,7 +361,7 @@
                         :alt="`图片${idx+1}`" 
                         class="cover-img"
                         @click="openMediaPreview(resource)"
-                      >
+                      />
                     </div>
                     <div v-if="(content.resources?.length || 0) > 3" class="table-image-more">
                       +{{ (content.resources?.length || 0) - 3 }}
@@ -293,23 +384,13 @@
                   >
                     详情
                   </button>
-                  <!-- 状态操作按钮组 -->
-                  <div class="status-buttons">
-                    <button 
-                      v-if="content.status_1 !== 1"
-                      class="btn btn-success btn-sm"
-                      @click="handleSetStatus(content, 1)"
-                    >
-                      正常
-                    </button>
-                    <button 
-                      v-if="content.status_1 !== 2"
-                      class="btn btn-warning btn-sm"
-                      @click="openRejectModal(content)"
-                    >
-                      驳回
-                    </button>
-                  </div>
+                  <button 
+                    class="btn btn-sm"
+                    :class="content.status_1 === 1 ? 'btn-warning' : 'btn-success'"
+                    @click="openStatusModal(content)"
+                  >
+                    {{ content.status_1 === 1 ? '下架' : '设为正常' }}
+                  </button>
                 </div>
               </td>
             </tr>
@@ -332,82 +413,86 @@
         </table>
       </div>
 
-      <!-- 分页组件 -->
-      <div class="pagination-container">
-        <div class="pagination-info">
-          已加载 <strong>{{ totalLoaded }}</strong> 条数据 | 
-          第 <strong>{{ currentPageNum }}</strong> 页 | 
-          每页 <strong>{{ pageSize }}</strong> 条
+      <!-- 加载更多按钮（替代原分页） -->
+      <div class="load-more-container">
+        <div class="load-more-info">
+          共加载 <strong>{{ totalLoaded }}</strong> 条数据
         </div>
-        <div class="pagination-controls">
-          <button
-            class="pagination-btn"
-            :disabled="currentPageNum === 1 || isLoading"
-            @click="handlePrevPage"
-          >
-            上一页
-          </button>
-          <button
-            class="pagination-btn"
-            :disabled="!hasMore || isLoading"
-            @click="handleNextPage"
-          >
-            <span v-if="isLoading">加载中...</span>
-            <span v-else>下一页</span>
-          </button>
-        </div>
+        <button
+          class="load-more-btn"
+          :disabled="!hasMore || isLoading"
+          @click="handleLoadMore"
+        >
+          <span v-if="isLoading">加载中...</span>
+          <span v-else-if="hasMore">加载更多</span>
+          <span v-else>已加载全部数据</span>
+        </button>
       </div>
     </div>
   </section>
 </template>
 
-
-
 <script setup lang="ts">
-// 核心修复：导入缺失的 Ref 和 watch
-import { ref, computed, onMounted, Ref, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
+import { ElDatePicker, ElSelect, ElOption, ElInput, ElAutocomplete } from 'element-plus';
 
-// 兼容所有 Axios 版本的类型定义
+// 兼容 Axios 类型
 type AxiosResponse<T = any> = any;
 
 // ===================== 1. 接口类型定义 =====================
-// 保持接口定义不变
-interface RequestParams {
-  nextcursor: string | null;
-  page: number;
-  pageSize: number;
+interface Request {
+  /**
+   * 评论数范围
+   */
+  comment_count_range: number[];
+  /**
+   * 点赞数范围
+   */
+  like_count_range: number[];
+  /**
+   * 发布时间范围
+   */
+  publish_time_range: string[];
+  /**
+   * 作品状态
+   */
+  status_list: number[];
+  /**
+   * 标签列表（并集搜索）
+   */
+  tags: string[];
+  /**
+   * 浏览数范围
+   */
+  view_count_range: number[];
+  /**
+   * 作品数范围
+   */
+  work_count_range: number[];
   [property: string]: any;
 }
 
-interface Pagination {
-  total: number;
-  page: number;
-  pageSize: number;
-  hasMore: boolean;
-}
-
-interface ApiResponse {
+interface SearchResponse {
   code: number;
-  msg: string;
   data: {
-    pagination: Pagination;
     list: WorkItem[];
     nextCursor: string;
   };
-  [property: string]: any;
+  msg: string;
 }
 
 interface WorkItem {
   id: string;
   content: string;
   publish_time: string;
-  status_1: number;
+  status_1: number; // 0=下架，1=正常
+  status?: number;
   like_count: number;
   comment_count: number;
   collect_count: number;
   view_count: number;
-  rejectReason?: string;
+  operateReason?: string;
   publisher: Publisher;
   resources: ResourceItem[];
   tags: TagItem[];
@@ -435,31 +520,91 @@ interface TagItem {
   [property: string]: any;
 }
 
-// ===================== 2. 全局配置 =====================
-const API_BASE_URL = '';
-const API_PATH = '/admin/visit/manager';
+interface OperateStatusParams {
+  workid: string;
+  status: number;
+  reason: string;
+}
 
-const request = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json;charset=UTF-8'
-  }
+interface OperateStatusResponse {
+  code: number;
+  msg: string;
+}
+
+// ===================== 2. 全局配置 =====================
+const API_BASE_URL = ''; 
+const OPERATE_STATUS_API = '/admin/work/status/operate';
+const SEARCH_WORKS_API = '/admin/management/works'; 
+
+// 标签池（实际项目从接口获取）
+const ALL_TAGS = ref<string[]>(['前端', '后端', 'UI/UX', '面试', '性能优化', '实战教程']);
+
+const NORMAL_DEFAULT_REASON = '管理员操作恢复作品正常展示状态，作品内容合规无违规问题';
+const PAGE_SIZE = 10; 
+
+// 日期选择器配置
+const datePickerOptions = ref({
+  disabledDate: (date: Date) => {
+    return date.getTime() > Date.now();
+  },
+  shortcuts: [
+    {
+      text: '近7天',
+      onClick(picker: any) {
+        const end = new Date();
+        const start = new Date();
+        start.setTime(start.getTime() - 3600 * 1000 * 24 * 7);
+        picker.$emit('pick', [start, end]);
+      }
+    },
+    {
+      text: '近30天',
+      onClick(picker: any) {
+        const end = new Date();
+        const start = new Date();
+        start.setTime(start.getTime() - 3600 * 1000 * 24 * 30);
+        picker.$emit('pick', [start, end]);
+      }
+    },
+    {
+      text: '本月',
+      onClick(picker: any) {
+        const end = new Date();
+        const start = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        picker.$emit('pick', [start, end]);
+      }
+    },
+    {
+      text: '上月',
+      onClick(picker: any) {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const end = new Date(now.getFullYear(), now.getMonth(), 0);
+        picker.$emit('pick', [start, end]);
+      }
+    }
+  ]
 });
 
 // ===================== 3. 状态管理 =====================
+// 媒体预览
 const mediaPreviewVisible = ref(false);
 const previewMediaUrl = ref('');
 const previewMediaType = ref<'image' | 'video'>('image');
 const previewMediaPoster = ref('');
 
+// 弹窗
 const detailVisible = ref(false);
-const rejectVisible = ref(false);
-const rejectReason = ref('');
+const operateVisible = ref(false);
+const operateReason = ref('');
+const operateTargetStatus = ref(0);
+
+// 当前作品
 const currentContent = ref<WorkItem | null>(null);
 
+// 加载更多状态（替代分页）
 const currentPageNum = ref(1);
-const pageSize = ref(10);
+const pageSize = ref(PAGE_SIZE);
 const currentNextCursor = ref<string | null>('');
 const hasMore = ref(true);
 const isLoading = ref(false);
@@ -470,14 +615,19 @@ const pageCache = ref<Record<number, {
   nextCursor: string | null;
 }>>({});
 
-const filters = ref<{
-  tag: string;
-  status: string;
-  mediaType: string;
-}>({
-  tag: '',
-  status: '',
-  mediaType: ''
+// 核心修复：标签输入筛选 + 状态单选筛选
+const tagFilterInput = ref(''); // 标签输入框值（支持逗号分隔）
+const statusFilterSingle = ref<string>(''); // 状态单选值（''=全部，'0'=下架，'1'=正常）
+
+// 搜索参数（严格匹配接口定义）
+const searchParams = ref<Request>({
+  comment_count_range: [],
+  like_count_range: [],
+  publish_time_range: [],
+  status_list: [],
+  tags: [], // 标签列表（并集搜索）
+  view_count_range: [],
+  work_count_range: [],
 });
 
 const defaultCover = 'https://picsum.photos/200/200?random=1';
@@ -490,7 +640,16 @@ const totalLoaded = computed(() => {
   }, 0);
 });
 
+// 解析标签输入为数组（并集）
+const parseTagsFromInput = (input: string): string[] => {
+  return input
+    .split(',') // 按逗号分隔
+    .map(tag => tag.trim()) // 去除首尾空格
+    .filter(tag => tag); // 过滤空标签
+};
+
 // ===================== 5. 工具函数 =====================
+// 格式化日期
 const formatDate = (dateStr?: string): string => {
   if (!dateStr) return '无';
   try {
@@ -501,28 +660,26 @@ const formatDate = (dateStr?: string): string => {
   }
 };
 
+// 获取作者名称
 const getAuthorText = (publisher?: Publisher): string => {
   return publisher?.name || '未知作者';
 };
 
-const getStatusText = (status?: number): string => {
-  const statusMap: Record<number, string> = {
-    0: '审核中',
-    1: '正常',
-    2: '驳回'
-  };
-  return statusMap[status || -1] || '未知';
+// 核心修复：状态文本（严格映射0=下架/1=正常）
+const getStatusText = (status_1?: number): string => {
+  if (status_1 === 0) return '已下架';
+  if (status_1 === 1) return '正常';
+  return '未知状态';
 };
 
-const getStatusTagClass = (status?: number): string => {
-  const classMap: Record<number, string> = {
-    0: 'status-pending',
-    1: 'status-normal',
-    2: 'status-rejected'
-  };
-  return classMap[status || -1] || 'status-unknown';
+// 状态样式
+const getStatusTagClass = (status_1?: number): string => {
+  if (status_1 === 0) return 'status-rejected';
+  if (status_1 === 1) return 'status-normal';
+  return 'status-unknown';
 };
 
+// 资源URL
 const getFullResourceUrl = (url?: string): string => {
   if (!url) return defaultCover;
   if (url.startsWith('/') && !url.startsWith('http')) {
@@ -531,11 +688,13 @@ const getFullResourceUrl = (url?: string): string => {
   return url;
 };
 
+// 判断视频资源
 const isVideoResource = (resource?: ResourceItem): boolean => {
   if (!resource) return false;
   return resource.type === 0;
 };
 
+// 视频封面
 const getVideoCoverSync = (resource?: ResourceItem): string => {
   if (!resource) return defaultCover;
   if (resource.type === 0) {
@@ -544,6 +703,7 @@ const getVideoCoverSync = (resource?: ResourceItem): string => {
   return getFullResourceUrl(resource.url);
 };
 
+// 打开媒体预览
 const openMediaPreview = (resource?: ResourceItem) => {
   if (!resource) return;
   
@@ -561,19 +721,60 @@ const openMediaPreview = (resource?: ResourceItem) => {
   document.body.style.overflow = 'hidden';
 };
 
-// 核心修复：修改 openDetailModal 函数，直接添加滚动控制，不再尝试重新赋值
+// 打开详情弹窗
 const openDetailModal = (content: WorkItem) => {
   currentContent.value = content;
   detailVisible.value = true;
-  // 滚动到顶部，避免弹窗内容定位问题
   document.body.style.overflow = 'hidden';
 };
 
-const openRejectModal = (content: WorkItem) => {
+// 打开状态弹窗
+const openStatusModal = (content: WorkItem) => {
   currentContent.value = content;
-  rejectReason.value = content.rejectReason || '';
-  rejectVisible.value = true;
+  operateTargetStatus.value = content.status_1 === 1 ? 0 : 1;
+  operateReason.value = content.operateReason || '';
+  operateVisible.value = true;
   document.body.style.overflow = 'hidden';
+};
+
+// 标签模糊查询（兼容TS类型）
+const queryTags = (queryString: string, callback: (suggestions: Record<string, any>[]) => void) => {
+  // 只对最后一个标签进行联想（处理逗号分隔的情况）
+  const lastTag = queryString.split(',').pop()?.trim() || '';
+  const results = lastTag
+    ? ALL_TAGS.value.filter(tag => tag.includes(lastTag))
+    : ALL_TAGS.value;
+  
+  // 转换为Record<string, any>类型，解决TS类型报错
+  callback(results.map(tag => ({ value: tag }) as Record<string, any>));
+};
+
+// 选择标签回调（兼容TS类型）
+const handleTagSelect = (item: Record<string, any>) => {
+  const tagValue = item?.value ?? '';
+  const tags = parseTagsFromInput(tagFilterInput.value);
+  
+  // 替换最后一个标签或追加新标签
+  if (tags.length > 0) {
+    tags.pop();
+    tags.push(tagValue);
+  } else {
+    tags.push(tagValue);
+  }
+  
+  tagFilterInput.value = tags.join(', '); // 格式化显示
+  searchParams.value.tags = tags; // 更新标签列表（并集）
+};
+
+// 清空标签输入
+const handleTagClear = () => {
+  tagFilterInput.value = '';
+  searchParams.value.tags = [];
+};
+
+// 标签输入实时解析
+const handleTagInput = () => {
+  searchParams.value.tags = parseTagsFromInput(tagFilterInput.value);
 };
 
 // ===================== 6. 核心请求函数 =====================
@@ -590,8 +791,19 @@ const fetchContentList = async (reset = false): Promise<void> => {
   isLoading.value = true;
   
   try {
-    const params: RequestParams = {
-      nextcursor: currentNextCursor.value,
+    // 组装搜索参数（严格匹配接口定义）
+    const requestParams: Request = {
+      ...searchParams.value,
+      comment_count_range: searchParams.value.comment_count_range.filter(Boolean),
+      like_count_range: searchParams.value.like_count_range.filter(Boolean),
+      view_count_range: searchParams.value.view_count_range.filter(Boolean),
+      work_count_range: searchParams.value.work_count_range.filter(Boolean),
+      // 核心：单选状态转后端需要的数组格式
+      status_list: statusFilterSingle.value ? [Number(statusFilterSingle.value)] : [],
+      // 核心：标签并集搜索（tags数组）
+      tags: searchParams.value.tags,
+      // 分页参数（接口扩展字段）
+      nextCursor: currentNextCursor.value,
       page: currentPageNum.value,
       pageSize: pageSize.value
     };
@@ -604,14 +816,14 @@ const fetchContentList = async (reset = false): Promise<void> => {
       headers.Authorization = token.trim();
     }
     
-    const response: AxiosResponse<ApiResponse> = await axios.post(
-      `${API_BASE_URL}${API_PATH}`,
-      params,
+    const response: AxiosResponse<SearchResponse> = await axios.post(
+      `${API_BASE_URL}${SEARCH_WORKS_API}`,
+      requestParams,
       { headers, timeout: 10000 }
     );
     
     if (response.data.code !== 200) {
-      throw new Error(`接口返回错误：${response.data.msg || '未知错误'}`);
+      throw new Error(`搜索失败：${response.data.msg || '未知错误'}`);
     }
     
     const result = response.data;
@@ -619,49 +831,36 @@ const fetchContentList = async (reset = false): Promise<void> => {
     if (result && result.data && Array.isArray(result.data.list)) {
       const pageData = result.data.list || [];
       const nextCursor = result.data.nextCursor || '';
-      const paginationHasMore = result.data.pagination?.hasMore || false;
       
-      let filteredData = [...pageData];
-      
-      if (filters.value.tag) {
-        filteredData = filteredData.filter(item => 
-          item.tags && item.tags.some((tag: TagItem) => tag.name === filters.value.tag)
-        );
-      }
-      
-      if (filters.value.status) {
-        const statusNum = parseInt(filters.value.status);
-        filteredData = filteredData.filter(item => item.status_1 === statusNum);
-      }
-      
-      if (filters.value.mediaType) {
-        const isVideo = filters.value.mediaType === 'video';
-        filteredData = filteredData.filter(item => 
-          item.resources && item.resources.length > 0 && item.resources[0].type === (isVideo ? 0 : 1)
-        );
+      // 加载更多逻辑：追加数据（而非替换）
+      if (currentPageNum.value === 1 || reset) {
+        contentListData.value = [...pageData];
+      } else {
+        contentListData.value = [...contentListData.value, ...pageData];
       }
       
       pageCache.value[currentPageNum.value] = {
-        data: filteredData,
+        data: pageData,
         nextCursor
       };
       
-      contentListData.value = [...filteredData];
       currentNextCursor.value = nextCursor;
-      hasMore.value = paginationHasMore || (nextCursor.trim() !== '');
+      hasMore.value = !!nextCursor && pageData.length >= pageSize.value;
     } else {
-      contentListData.value = [];
+      if (currentPageNum.value === 1 || reset) {
+        contentListData.value = [];
+      }
       hasMore.value = false;
     }
     
   } catch (error: any) {
-    console.error('===== 请求错误详情 =====', error);
+    console.error('===== 搜索请求错误详情 =====', error);
     
     let errorMsg = '获取作品列表失败';
     if (error.code === 'ERR_NETWORK') {
-      errorMsg = '网络错误：请检查Vite代理配置是否生效，或后端服务是否运行在 localhost:8080';
+      errorMsg = '网络错误：请检查后端服务是否运行';
     } else if (error.response?.status === 401) {
-      errorMsg = 'Token无效：请检查localStorage中的admin-token是否和Apifox一致';
+      errorMsg = 'Token无效：请重新登录';
     } else if (error.response?.status === 500) {
       errorMsg = `后端错误：${error.response.data?.msg || '未知错误'}`;
     } else {
@@ -677,119 +876,149 @@ const fetchContentList = async (reset = false): Promise<void> => {
   }
 };
 
-// ===================== 7. 分页控制函数 =====================
-const handlePrevPage = () => {
-  if (currentPageNum.value > 1 && !isLoading.value) {
-    isLoading.value = true;
-    currentPageNum.value--;
-    
-    try {
-      const cachedPage = pageCache.value[currentPageNum.value];
-      if (cachedPage) {
-        contentListData.value = [...cachedPage.data];
-        currentNextCursor.value = cachedPage.nextCursor;
-        hasMore.value = true;
-      } else {
-        fetchContentList(false);
-      }
-    } catch (error) {
-      console.error('加载上一页失败:', error);
-      currentPageNum.value++;
-      alert('加载上一页失败，请重试');
-    } finally {
-      isLoading.value = false;
-    }
-  }
-};
-
-const handleNextPage = async () => {
+// ===================== 7. 加载更多函数（替代分页） =====================
+const handleLoadMore = async () => {
   if (hasMore.value && !isLoading.value) {
+    const oldPage = currentPageNum.value;
     currentPageNum.value++;
+    
     try {
       await fetchContentList(false);
     } catch (error) {
-      console.error('加载下一页失败:', error);
-      currentPageNum.value--;
-      alert('加载下一页失败，请重试');
+      console.error('加载更多失败:', error);
+      currentPageNum.value = oldPage;
+      alert('加载更多失败，请重试');
     }
   } else if (!hasMore.value) {
     alert('已加载全部数据');
   }
 };
 
-// ===================== 8. 筛选控制函数 =====================
-const handleFilter = () => {
+// ===================== 8. 搜索控制函数 =====================
+const handleSearch = () => {
+  // 解析标签输入为数组（并集）
+  searchParams.value.tags = parseTagsFromInput(tagFilterInput.value);
   fetchContentList(true);
 };
 
-const resetFilter = () => {
-  filters.value = {
-    tag: '',
-    status: '',
-    mediaType: ''
+const resetSearch = () => {
+  // 重置所有搜索参数（严格匹配接口定义）
+  searchParams.value = {
+    comment_count_range: [],
+    like_count_range: [],
+    publish_time_range: [],
+    status_list: [],
+    tags: [],
+    view_count_range: [],
+    work_count_range: [],
   };
+  // 重置筛选状态
+  statusFilterSingle.value = '';
+  tagFilterInput.value = '';
   fetchContentList(true);
 };
 
-// ===================== 9. 状态操作函数 =====================
-const handleSetStatus = (content: WorkItem, status: number) => {
+// ===================== 9. 操作作品状态函数 =====================
+const handleSetStatus = async (content: WorkItem, targetStatus: number, reason: string) => {
   if (!content.id) {
     alert('作品ID不能为空');
     return;
   }
   
-  isLoading.value = true;
+  if (targetStatus === 0 && !reason.trim()) {
+    alert('下架原因不能为空');
+    return;
+  }
   
-  setTimeout(() => {
-    const updateStatus = (item: WorkItem) => {
-      item.status_1 = status;
-      if (status === 2) {
-        item.rejectReason = rejectReason.value;
-      } else {
-        delete item.rejectReason;
-      }
+  isLoading.value = true;
+
+  try {
+    const params: OperateStatusParams = {
+      workid: content.id,
+      status: targetStatus,
+      reason: reason.trim()
     };
-    
+
+    const token = localStorage.getItem('admin-token');
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json;charset=UTF-8'
+    };
+    if (token && token.trim() !== 'null' && token.trim() !== '') {
+      headers.Authorization = token.trim();
+    }
+
+    const response: AxiosResponse<OperateStatusResponse> = await axios.post(
+      `${API_BASE_URL}${OPERATE_STATUS_API}`,
+      params,
+      { headers, timeout: 10000 }
+    );
+
+    if (response.data.code !== 200) {
+      throw new Error(`操作失败：${response.data.msg || '未知错误'}`);
+    }
+
+    // 更新本地状态
+    const updateStatus = (item: WorkItem) => {
+      item.status_1 = targetStatus;
+      item.operateReason = reason.trim();
+    };
+
+    // 更新列表
     const index = contentListData.value.findIndex(item => item.id === content.id);
     if (index !== -1) {
       updateStatus(contentListData.value[index]);
     }
-    
+
+    // 更新缓存
     Object.values(pageCache.value).forEach(page => {
       const item = page.data.find(i => i.id === content.id);
       if (item) updateStatus(item);
     });
-    
+
+    // 更新弹窗数据
     if (currentContent.value && currentContent.value.id === content.id) {
       updateStatus(currentContent.value);
     }
-    
-    alert(status === 1 ? '作品已设为正常状态' : '作品已驳回');
-    rejectVisible.value = false;
+
+    const successMsg = targetStatus === 1 
+      ? '作品已恢复为正常展示状态' 
+      : '作品已成功下架';
+    alert(response.data.msg || successMsg);
+    operateVisible.value = false;
+
+  } catch (error: any) {
+    console.error('操作状态失败:', error);
+    let errorMsg = '操作作品状态失败';
+    if (error.response?.data?.msg) {
+      errorMsg = error.response.data.msg;
+    } else if (error.message) {
+      errorMsg = error.message;
+    }
+    alert(errorMsg);
+
+  } finally {
     isLoading.value = false;
     document.body.style.overflow = '';
-    
-  }, 800);
-};
-
-const confirmReject = () => {
-  if (!rejectReason.value.trim()) {
-    alert('请输入驳回原因');
-    return;
-  }
-  
-  if (currentContent.value) {
-    handleSetStatus(currentContent.value, 2);
   }
 };
 
-// ===================== 10. 页面初始化 =====================
+// 确认操作
+const confirmOperate = () => {
+  if (!currentContent.value) return;
+
+  if (operateTargetStatus.value === 0) {
+    handleSetStatus(currentContent.value, 0, operateReason.value);
+  } else {
+    handleSetStatus(currentContent.value, 1, NORMAL_DEFAULT_REASON);
+  }
+};
+
+// ===================== 10. 初始化 =====================
 onMounted(() => {
   fetchContentList(true);
   
-  // 监听弹窗关闭事件，恢复页面滚动
-  watch([detailVisible, rejectVisible, mediaPreviewVisible], () => {
-    if (!detailVisible.value && !rejectVisible.value && !mediaPreviewVisible.value) {
+  watch([detailVisible, operateVisible, mediaPreviewVisible], () => {
+    if (!detailVisible.value && !operateVisible.value && !mediaPreviewVisible.value) {
       document.body.style.overflow = '';
     }
   });
@@ -797,7 +1026,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 保持样式内容不变 */
+/* 基础样式 */
 .content-management-container {
   padding: 20px;
   background-color: #f5f7fa;
@@ -817,7 +1046,6 @@ onMounted(() => {
   flex-direction: column;
 }
 
-/* 弹窗居中样式 - 核心优化 */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -833,7 +1061,6 @@ onMounted(() => {
   overflow-y: auto;
 }
 
-/* 弹窗动画 */
 @keyframes modalFadeIn {
   from {
     opacity: 0;
@@ -862,7 +1089,6 @@ onMounted(() => {
   border-radius: 0 0 8px 8px;
 }
 
-/* 详情弹窗头部 */
 .detail-modal-header {
   padding: 16px 20px;
   display: flex;
@@ -905,7 +1131,6 @@ onMounted(() => {
   color: #666;
 }
 
-/* 页面头部 */
 .page-header {
   margin-bottom: 20px;
 }
@@ -938,6 +1163,10 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
+.mt-20 {
+  margin-top: 20px;
+}
+
 .filter-group {
   display: flex;
   flex-direction: column;
@@ -952,28 +1181,36 @@ onMounted(() => {
   font-weight: 500;
 }
 
-.custom-select {
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background-color: white;
-  font-size: 14px;
-  color: #333;
-  cursor: pointer;
-  transition: border-color 0.2s;
+.number-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
 
-.custom-select:focus {
-  outline: none;
-  border-color: #1890ff;
+.number-range .el-input {
+  flex: 1;
+}
+
+.range-sep {
+  color: #999;
+  margin: 0 8px;
 }
 
 .filter-actions {
   display: flex;
   gap: 10px;
+  margin-top: 16px;
 }
 
-/* 列表区域 */
+/* 标签提示样式 */
+.tag-tips {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #999;
+}
+
+/* 列表样式 */
 .list-card {
   background: white;
   border-radius: 8px;
@@ -1026,7 +1263,6 @@ onMounted(() => {
   text-overflow: ellipsis;
 }
 
-/* 资源展示 */
 .table-resource-container {
   display: flex;
   align-items: center;
@@ -1089,17 +1325,13 @@ onMounted(() => {
   justify-content: center;
 }
 
-/* 状态标签 */
+/* 状态标签样式 */
 .status-tag {
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 12px;
   color: white;
   font-weight: 500;
-}
-
-.status-pending {
-  background-color: #faad14;
 }
 
 .status-normal {
@@ -1114,16 +1346,10 @@ onMounted(() => {
   background-color: #8c8c8c;
 }
 
-/* 操作按钮 */
 .operation-btn-group {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 4px;
-}
-
-.status-buttons {
-  display: flex;
   gap: 4px;
 }
 
@@ -1193,7 +1419,6 @@ onMounted(() => {
   background-color: #e8e8e8;
 }
 
-/* 空数据/加载中 */
 .empty-row td, .loading-row td {
   text-align: center;
   padding: 40px 0;
@@ -1220,27 +1445,24 @@ onMounted(() => {
   font-size: 14px;
 }
 
-/* 分页样式 */
-.pagination-container {
+/* 加载更多样式（替代分页） */
+.load-more-container {
   padding: 16px;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   border-top: 1px solid #eee;
 }
 
-.pagination-info {
+.load-more-info {
   color: #666;
   font-size: 14px;
+  margin-bottom: 10px;
 }
 
-.pagination-controls {
-  display: flex;
-  gap: 8px;
-}
-
-.pagination-btn {
-  padding: 6px 12px;
+.load-more-btn {
+  padding: 8px 24px;
   border: 1px solid #ddd;
   background-color: white;
   border-radius: 4px;
@@ -1249,12 +1471,12 @@ onMounted(() => {
   transition: all 0.2s;
 }
 
-.pagination-btn:hover:not(:disabled) {
+.load-more-btn:hover:not(:disabled) {
   border-color: #1890ff;
   color: #1890ff;
 }
 
-.pagination-btn:disabled {
+.load-more-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -1296,7 +1518,6 @@ onMounted(() => {
   border-radius: 8px;
 }
 
-/* 驳回弹窗 */
 .reject-modal {
   max-width: 500px;
 }
@@ -1326,6 +1547,7 @@ onMounted(() => {
   font-size: 14px;
   min-height: 100px;
   transition: border-color 0.2s;
+  max-height: none;
 }
 
 .form-textarea:focus {
@@ -1333,7 +1555,6 @@ onMounted(() => {
   border-color: #1890ff;
 }
 
-/* 媒体容器 */
 .media-container {
   margin-bottom: 20px;
 }
@@ -1384,7 +1605,6 @@ onMounted(() => {
   transform: translate(-50%, -50%) scale(1.1);
 }
 
-/* 信息区域 */
 .info-section {
   margin-bottom: 20px;
 }
@@ -1432,7 +1652,6 @@ onMounted(() => {
   background-color: #e8e8e8;
 }
 
-/* 数据统计 */
 .stats-section {
   display: flex;
   gap: 20px;
@@ -1459,11 +1678,27 @@ onMounted(() => {
   font-size: 14px;
 }
 
-/* 修复小屏幕适配 */
+.normal-tip {
+  padding: 10px 0;
+  line-height: 1.6;
+}
+
+.tip-text {
+  color: #666;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 响应式 */
 @media (max-width: 768px) {
   .simple-modal {
     width: 95%;
-    max-height: 95vh;
+    max-height: 90vh;
   }
   
   .filter-grid {
