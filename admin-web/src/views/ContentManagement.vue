@@ -221,17 +221,15 @@
             </el-select>
           </div>
 
-          <!-- 标签筛选（支持并集搜索，逗号分隔） -->
+          <!-- 标签筛选（纯文本输入，保留提示文案） -->
           <div class="filter-group">
             <label class="filter-label">作品标签（并集搜索）</label>
-            <el-autocomplete
+            <el-input
               v-model="tagFilterInput"
               placeholder="输入标签关键词（多个标签用逗号分隔）"
-              :fetch-suggestions="queryTags"
               clearable
-              @select="handleTagSelect"
-              @clear="handleTagClear"
               @input="handleTagInput"
+              @clear="handleTagClear"
             />
             <div class="tag-tips">
               <small>提示：输入多个标签用逗号分隔，将搜索包含任意一个标签的作品</small>
@@ -435,7 +433,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
-import { ElDatePicker, ElSelect, ElOption, ElInput, ElAutocomplete } from 'element-plus';
+import { ElDatePicker, ElSelect, ElOption, ElInput } from 'element-plus';
 
 // 兼容 Axios 类型
 type AxiosResponse<T = any> = any;
@@ -535,9 +533,6 @@ interface OperateStatusResponse {
 const API_BASE_URL = ''; 
 const OPERATE_STATUS_API = '/admin/work/status/operate';
 const SEARCH_WORKS_API = '/admin/management/works'; 
-
-// 标签池（实际项目从接口获取）
-const ALL_TAGS = ref<string[]>(['前端', '后端', 'UI/UX', '面试', '性能优化', '实战教程']);
 
 const NORMAL_DEFAULT_REASON = '管理员操作恢复作品正常展示状态，作品内容合规无违规问题';
 const PAGE_SIZE = 10; 
@@ -735,35 +730,6 @@ const openStatusModal = (content: WorkItem) => {
   operateReason.value = content.operateReason || '';
   operateVisible.value = true;
   document.body.style.overflow = 'hidden';
-};
-
-// 标签模糊查询（兼容TS类型）
-const queryTags = (queryString: string, callback: (suggestions: Record<string, any>[]) => void) => {
-  // 只对最后一个标签进行联想（处理逗号分隔的情况）
-  const lastTag = queryString.split(',').pop()?.trim() || '';
-  const results = lastTag
-    ? ALL_TAGS.value.filter(tag => tag.includes(lastTag))
-    : ALL_TAGS.value;
-  
-  // 转换为Record<string, any>类型，解决TS类型报错
-  callback(results.map(tag => ({ value: tag }) as Record<string, any>));
-};
-
-// 选择标签回调（兼容TS类型）
-const handleTagSelect = (item: Record<string, any>) => {
-  const tagValue = item?.value ?? '';
-  const tags = parseTagsFromInput(tagFilterInput.value);
-  
-  // 替换最后一个标签或追加新标签
-  if (tags.length > 0) {
-    tags.pop();
-    tags.push(tagValue);
-  } else {
-    tags.push(tagValue);
-  }
-  
-  tagFilterInput.value = tags.join(', '); // 格式化显示
-  searchParams.value.tags = tags; // 更新标签列表（并集）
 };
 
 // 清空标签输入
@@ -1203,7 +1169,7 @@ onMounted(() => {
   margin-top: 16px;
 }
 
-/* 标签提示样式 */
+/* 标签提示样式 - 保留提示文案 */
 .tag-tips {
   margin-top: 4px;
   font-size: 12px;

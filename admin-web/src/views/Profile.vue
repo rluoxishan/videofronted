@@ -1,544 +1,636 @@
 <template>
-  <div class="profile-container">
-    <!-- 移除个人中心标题，优化整体布局 -->
-    <div class="profile-card main-card">
-      <!-- 个人信息展示区域 -->
-      <div class="info-header">
-        <div class="avatar-wrapper">
-          <img :src="userInfo.avatar || defaultAvatar" alt="用户头像" class="avatar-img">
-        </div>
-        <div class="user-basic-info">
-          <h3 class="username">{{ userInfo.username }}</h3>
-          <p class="user-email">{{ userInfo.email }}</p>
-        </div>
-      </div>
-
-      <div class="info-detail">
-        <div class="info-row">
-          <span class="info-label">真实姓名：</span>
-          <span class="info-value">{{ userInfo.realName }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">手机号码：</span>
-          <span class="info-value">{{ userInfo.phone }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">个人简介：</span>
-          <span class="info-value bio-value">{{ userInfo.bio || '暂无简介' }}</span>
-        </div>
-      </div>
+  <div class="profile-page">
+    <!-- 加载状态 -->
+    <div class="loading" v-if="isLoading">
+      <div class="spinner"></div>
+      <p>加载个人信息中...</p>
     </div>
 
-    <!-- 密码修改卡片 -->
-    <div class="profile-card password-card">
-      <div class="card-header">
-        <h3 class="card-title">修改密码</h3>
-        <div class="card-divider"></div>
-      </div>
-      
-      <!-- 禁用提示 -->
-      <div v-if="isModifyForbidden" class="forbidden-tip">
-        <p class="text-danger">
-          {{ forbiddenTipText }}
-        </p>
-      </div>
-      
-      <form @submit.prevent="handleChangePassword" v-if="!isModifyForbidden && !hasModifiedToday" class="password-form">
-        <div class="form-group">
-          <label for="oldPassword" class="form-label">原密码 <span class="required">*</span></label>
-          <input type="password" id="oldPassword" v-model="passwordForm.oldPassword" class="form-input" required>
-          <p v-if="oldPwdErrorCount > 0" class="form-hint text-danger">
-            原密码错误{{ oldPwdErrorCount }}次，剩余{{ 3 - oldPwdErrorCount }}次机会
-          </p>
+    <!-- 错误状态 -->
+    <div class="error" v-else-if="hasError">
+      <div class="error-icon">⚠️</div>
+      <h3>获取信息失败</h3>
+      <p>{{ errorMsg }}</p>
+      <button class="error-btn" @click="fetchProfile">重新加载</button>
+    </div>
+
+    <!-- 个人信息主内容 -->
+    <div class="profile-content" v-else>
+      <!-- 顶部背景图+头像组合区域 -->
+      <div class="profile-hero">
+        <div class="hero-bg">
+          <img 
+            :src="profileData.bg_image_url || defaultBg" 
+            alt="个人主页背景" 
+            class="bg-image"
+            @error="handleBgImageError"
+          >
+          <div class="bg-mask"></div>
         </div>
-        
-        <div class="form-row">
-          <div class="form-group">
-            <label for="newPassword" class="form-label">新密码 <span class="required">*</span></label>
-            <input type="password" id="newPassword" v-model="passwordForm.newPassword" class="form-input" required>
+        <div class="hero-avatar">
+          <img 
+            :src="profileData.avatar_url || defaultAvatar" 
+            alt="用户头像" 
+            class="avatar"
+            @error="handleAvatarError"
+          >
+        </div>
+        <div class="hero-info">
+          <h2 class="nickname">{{ profileData.nickname }}</h2>
+          <div class="gender-tag">
+            <span class="tag-text">{{ profileData.gender === 0 ? '男' : '女' }}</span>
           </div>
-          <div class="form-group">
-            <label for="confirmPassword" class="form-label">确认新密码 <span class="required">*</span></label>
-            <input type="password" id="confirmPassword" v-model="passwordForm.confirmPassword" class="form-input" required>
+        </div>
+      </div>
+
+      <!-- 内容容器 -->
+      <div class="content-container">
+        <!-- 个人简介卡片 -->
+        <div class="profile-card intro-card">
+          <div class="card-header">
+            <h3 class="card-title">个人简介</h3>
+          </div>
+          <div class="card-body">
+            <p class="intro-content">{{ profileData.intro || '暂无个人简介' }}</p>
           </div>
         </div>
-        
-        <div class="form-actions">
-          <button type="submit" class="btn-primary" :disabled="isSubmitting">
-            <span v-if="isSubmitting">提交中...</span>
-            <span v-else>确认修改</span>
-          </button>
+
+        <!-- 基础信息卡片 -->
+        <div class="profile-card info-card">
+          <div class="card-header">
+            <h3 class="card-title">基础信息</h3>
+          </div>
+          <div class="card-body">
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="item-label">昵称</span>
+                <span class="item-value">{{ profileData.nickname }}</span>
+              </div>
+              <div class="info-item">
+                <span class="item-label">性别</span>
+                <span class="item-value">{{ profileData.gender === 0 ? '男' : '女' }}</span>
+              </div>
+            </div>
+          </div>
         </div>
-      </form>
-      
-      <!-- 当日已修改提示 -->
-      <div v-if="hasModifiedToday" class="success-tip">
-        <p class="text-success">
-          您今日已成功修改密码，如需再次修改请于次日操作
-        </p>
+
+        <!-- 修改密码卡片（对接新接口） -->
+        <div class="profile-card password-card">
+          <div class="card-header">
+            <h3 class="card-title">修改密码</h3>
+          </div>
+          <div class="card-body">
+            <form @submit.prevent="handleModifyPassword" class="password-form">
+              <div class="form-group">
+                <label for="oldPwd">原密码</label>
+                <input 
+                  type="password" 
+                  id="oldPwd" 
+                  v-model="originpassword" 
+                  required
+                  placeholder="请输入原密码"
+                  class="form-input"
+                >
+              </div>
+              <div class="form-group">
+                <label for="newPwd">新密码</label>
+                <input 
+                  type="password" 
+                  id="newPwd" 
+                  v-model="modifypassword" 
+                  required
+                  placeholder="请输入6-20位新密码"
+                  class="form-input"
+                >
+              </div>
+              <div class="form-group">
+                <label for="confirmPwd">确认新密码</label>
+                <input 
+                  type="password" 
+                  id="confirmPwd" 
+                  v-model="confirmPassword" 
+                  required
+                  placeholder="请再次输入新密码"
+                  class="form-input"
+                >
+              </div>
+              <button 
+                type="submit" 
+                :disabled="isSubmitting"
+                class="submit-btn"
+              >
+                {{ isSubmitting ? '提交中...' : '确认修改' }}
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-// 仅导入基础 axios，不依赖高版本类型
-import axios from 'axios';
 
-// 接口类型定义
-interface PasswordModifyRequest {
-  modifypassword: string;
-  originpassword: string;
-  [property: string]: any;
-}
-
-interface PasswordModifyResponse {
+// 1. 个人信息接口类型
+interface ProfileResponse {
   code: number;
   msg: string;
-  [property: string]: any;
+  data: {
+    nickname: string;
+    gender: 0 | 1;
+    intro: string | null;
+    avatar_url: string;
+    bg_image_url: string;
+  };
 }
 
-// 模拟用户信息
-const defaultAvatar = 'https://picsum.photos/id/1005/200/200';
-const userInfo = reactive({
-  username: 'admin',
-  email: 'admin@example.com',
-  realName: '系统管理员',
-  phone: '13800138000',
-  avatar: '',
-  bio: '负责系统日常管理和内容审核'
-});
+// 2. 修改密码接口请求/响应类型
+interface ModifyPwdRequest {
+  originpassword: string;
+  modifypassword: string;
+}
+interface ModifyPwdResponse {
+  code: number;
+  msg: string;
+}
 
-// 密码修改表单
-const passwordForm = reactive({
-  oldPassword: '',
-  newPassword: '',
-  confirmPassword: ''
-});
-
-// 提交状态（防止重复提交）
+// 3. 状态管理
+const isLoading = ref(true);
+const hasError = ref(false);
+const errorMsg = ref('');
 const isSubmitting = ref(false);
 
-// 从本地存储读取状态
-interface PasswordLimitState {
-  oldPwdErrorCount: number;
-  forbiddenUntil: number; // 禁用截止时间戳
-  lastModifyDate: string; // 最后修改日期
-}
-
-// 初始化状态
-const getPasswordLimitState = (): PasswordLimitState => {
-  const stored = localStorage.getItem('passwordLimitState');
-  return stored ? JSON.parse(stored) : {
-    oldPwdErrorCount: 0,
-    forbiddenUntil: 0,
-    lastModifyDate: ''
-  };
-};
-
-// 保存状态到本地存储
-const savePasswordLimitState = (state: PasswordLimitState) => {
-  localStorage.setItem('passwordLimitState', JSON.stringify(state));
-};
-
-// 状态变量
-const passwordLimitState = reactive(getPasswordLimitState());
-
-// 计算属性 - 原密码错误次数
-const oldPwdErrorCount = computed(() => passwordLimitState.oldPwdErrorCount);
-
-// 计算属性 - 是否被禁用（错误3次后30分钟）
-const isModifyForbidden = computed(() => {
-  const now = Date.now();
-  return passwordLimitState.forbiddenUntil > now;
+// 4. 个人信息数据
+const profileData = reactive({
+  nickname: '',
+  gender: 0,
+  intro: null,
+  avatar_url: '',
+  bg_image_url: ''
 });
 
-// 计算属性 - 禁用提示文本
-const forbiddenTipText = computed(() => {
-  const remaining = Math.ceil((passwordLimitState.forbiddenUntil - Date.now()) / 60000);
-  return `原密码错误次数过多，已临时禁用密码修改功能，${remaining}分钟后可重试`;
-});
+// 5. 修改密码参数（与接口Request完全对应）
+const originpassword = ref(''); // 原密码
+const modifypassword = ref(''); // 新密码
+const confirmPassword = ref(''); // 确认新密码
 
-// 计算属性 - 当日是否已修改
-const hasModifiedToday = computed(() => {
-  const today = new Date().toLocaleDateString();
-  return passwordLimitState.lastModifyDate === today;
-});
-
-onMounted(() => {
-  // 页面加载时检查禁用状态，若已过期则重置错误次数
-  if (isModifyForbidden.value === false && oldPwdErrorCount.value > 0) {
-    passwordLimitState.oldPwdErrorCount = 0;
-    savePasswordLimitState({ ...passwordLimitState });
-  }
-});
+// 6. 默认占位图
+const defaultAvatar = 'https://picsum.photos/id/1005/200/200';
+const defaultBg = 'https://picsum.photos/id/1035/1200/500';
 
 /**
- * 自定义判断是否为 axios 错误（兼容低版本）
- * @param error 错误对象
- * @returns 是否为 axios 错误
+ * 处理头像加载失败
  */
-const isAxiosError = (error: any): boolean => {
-  return error && error.isAxiosError === true;
+const handleAvatarError = (e: Event) => {
+  const img = e.target as HTMLImageElement;
+  img.src = defaultAvatar;
 };
 
 /**
- * 调用修改密码接口
- * @param originPassword 原密码
- * @param newPassword 新密码
- * @returns 接口响应结果
+ * 处理背景图加载失败
  */
-const modifyPasswordApi = async (
-  originPassword: string,
-  newPassword: string
-): Promise<PasswordModifyResponse> => {
+const handleBgImageError = (e: Event) => {
+  const img = e.target as HTMLImageElement;
+  img.src = defaultBg;
+};
+
+/**
+ * 获取个人信息
+ */
+const fetchProfile = async () => {
   try {
-    // 构造请求参数（匹配接口定义）
-    const requestData: PasswordModifyRequest = {
-      originpassword: originPassword,
-      modifypassword: newPassword
-    };
+    isLoading.value = true;
+    hasError.value = false;
 
-    // 替换为你的真实接口地址
-    const response = await axios.post(
-      '/api/admin/modify-password', 
-      requestData,
-      {
-        timeout: 10000, // 10秒超时
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      }
-    );
+    const token = localStorage.getItem('token');
+    if (!token) throw new Error('Token不存在，请先登录');
 
-    return response.data as PasswordModifyResponse;
-  } catch (error: unknown) {
-    // 兼容低版本 axios 的错误处理
-    const err = error as any;
-    // 判断超时/响应错误/网络错误
-    if (isAxiosError(err)) {
-      if (err.code === 'ECONNABORTED') { // 超时错误码
-        throw new Error('请求超时，请稍后重试');
-      } else if (err.response) { // 有响应但状态码非2xx
-        throw new Error(`请求失败：${err.response.statusText}`);
-      } else { // 网络错误
-        throw new Error('网络异常，请检查网络连接');
-      }
+    const response = await fetch('/personal/info', {
+      method: 'GET',
+      headers: {
+        'Authorization': token,
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      mode: 'cors'
+    });
+
+    const resData: ProfileResponse = await response.json();
+    if (resData.code === 200) {
+      Object.assign(profileData, resData.data);
+      ElMessage.success('个人信息加载成功');
     } else {
-      throw new Error('修改密码失败，请稍后重试');
+      throw new Error(resData.msg || '获取个人信息失败');
     }
+  } catch (err: any) {
+    hasError.value = true;
+    errorMsg.value = err.message || '网络异常，请检查后端服务';
+    console.error('获取个人信息失败:', err);
+  } finally {
+    isLoading.value = false;
   }
 };
 
-// 修改密码核心逻辑
-const handleChangePassword = async () => {
-  // 防止重复提交
-  if (isSubmitting.value) return;
-
-  // 1. 基础校验（仅必填项和两次密码一致性）
-  if (!passwordForm.oldPassword) {
+/**
+ * 处理修改密码（对接新接口/personal/privacy/modify）
+ */
+const handleModifyPassword = async () => {
+  // 1. 前端参数验证
+  if (!originpassword.value) {
     ElMessage.warning('请输入原密码');
     return;
   }
-  if (!passwordForm.newPassword || !passwordForm.confirmPassword) {
-    ElMessage.warning('请完整输入新密码和确认密码');
+  if (!modifypassword.value || modifypassword.value.length < 6) {
+    ElMessage.warning('新密码长度不能少于6位');
     return;
   }
-  
-  // 2. 仅校验新密码一致性，移除长度校验
-  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+  if (modifypassword.value !== confirmPassword.value) {
     ElMessage.error('两次输入的新密码不一致');
     return;
   }
 
   try {
     isSubmitting.value = true;
+    const token = localStorage.getItem('token');
+    if (!token) throw new Error('Token不存在，请先登录');
 
-    // 3. 调用真实接口修改密码
-    const response = await modifyPasswordApi(
-      passwordForm.oldPassword,
-      passwordForm.newPassword
-    );
+    // 2. 构造接口请求参数（与ModifyPwdRequest完全对应）
+    const requestData: ModifyPwdRequest = {
+      originpassword: originpassword.value,
+      modifypassword: modifypassword.value
+    };
+
+    // 3. 调用修改密码接口
+    const response = await fetch('/personal/privacy/modify', {
+      method: 'POST', // 接口要求的POST方法
+      headers: {
+        'Authorization': token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(requestData), // 传递请求参数
+      credentials: 'include',
+      mode: 'cors'
+    });
 
     // 4. 处理接口响应
-    if (response.code === 0 || response.code === 200) { // 假设0/200为成功码，根据实际接口调整
-      // 接口返回成功
-      ElMessage.success(response.msg || '密码修改成功，请重新登录');
-      
-      // 重置错误次数，记录修改日期
-      passwordLimitState.oldPwdErrorCount = 0;
-      passwordLimitState.lastModifyDate = new Date().toLocaleDateString();
-      savePasswordLimitState({ ...passwordLimitState });
-      
-      // 清空表单
-      Object.keys(passwordForm).forEach(key => {
-        passwordForm[key as keyof typeof passwordForm] = '';
-      });
+    const resData: ModifyPwdResponse = await response.json();
+    if (resData.code === 200) {
+      ElMessage.success('密码修改成功，请重新登录');
+      // 重置表单
+      originpassword.value = '';
+      modifypassword.value = '';
+      confirmPassword.value = '';
+      // 可选择跳转到登录页
+      // setTimeout(() => window.location.href = '/login', 1500);
     } else {
-      // 接口返回失败（如原密码错误）
-      ElMessage.error(response.msg || '密码修改失败');
-      
-      // 更新错误次数
-      passwordLimitState.oldPwdErrorCount += 1;
-      savePasswordLimitState({ ...passwordLimitState });
-      
-      // 错误次数达到3次，禁用30分钟
-      if (passwordLimitState.oldPwdErrorCount >= 3) {
-        passwordLimitState.forbiddenUntil = Date.now() + 30 * 60 * 1000; // 30分钟后解禁
-        savePasswordLimitState({ ...passwordLimitState });
-        ElMessage.error('原密码错误3次，30分钟内禁止修改密码');
-      } else {
-        ElMessage.error(`原密码错误，剩余${3 - passwordLimitState.oldPwdErrorCount}次机会`);
-      }
+      throw new Error(resData.msg || '密码修改失败');
     }
-  } catch (error: unknown) {
-    // 处理异常
-    const errMsg = (error instanceof Error) ? error.message : '密码修改失败，请稍后重试';
-    ElMessage.error(errMsg);
-    console.error('修改密码出错：', error);
+  } catch (err: any) {
+    ElMessage.error(err.message || '网络异常，修改密码失败');
+    console.error('修改密码失败:', err);
   } finally {
-    // 重置提交状态
     isSubmitting.value = false;
   }
 };
+
+// 页面初始化
+onMounted(() => {
+  fetchProfile();
+});
 </script>
 
 <style scoped>
-/* 全局容器样式优化 */
-.profile-container {
-  padding: 24px 16px;
-  background-color: #f5f7fa;
+/* 样式部分与之前版本一致，此处省略 */
+/* 全局样式重置与基础配置 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+.profile-page {
   min-height: 100vh;
-  max-width: 1200px;
-  margin: 0 auto;
+  background-color: #f8fafc;
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #1e293b;
 }
 
-/* 卡片通用样式 */
-.profile-card {
-  background-color: #fff;
+/* 加载状态优化 */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  gap: 16px;
+}
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 5px solid #e2e8f0;
+  border-top: 5px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.loading p {
+  font-size: 16px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* 错误状态优化 */
+.error {
+  max-width: 500px;
+  margin: 40px auto;
+  padding: 48px 32px;
+  background: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  padding: 24px;
-  margin-bottom: 20px;
-  transition: box-shadow 0.3s ease;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  text-align: center;
+}
+.error-icon {
+  font-size: 64px;
+  color: #ef4444;
+  margin-bottom: 24px;
+}
+.error h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 12px;
+}
+.error p {
+  font-size: 15px;
+  color: #64748b;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+.error-btn {
+  padding: 12px 32px;
+  background: #3b82f6;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+.error-btn:hover {
+  background: #2563eb;
 }
 
-.profile-card:hover {
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+/* 顶部英雄区（背景+头像+昵称）- 核心调整：拉高背景图 + 头像左下角 */
+.profile-hero {
+  position: relative;
+  height: 400px; /* 背景图高度从320px拉高到400px */
+  overflow: hidden;
+  margin-bottom: 40px; /* 增加底部间距，避免内容重叠 */
+}
+.hero-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1; /* 背景图层级1 */
+}
+.bg-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 保证背景图完整展示 */
+  object-position: center;
+  transition: opacity 0.3s ease;
+}
+.bg-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.4));
+  z-index: 1;
+}
+/* 头像调整：移到背景图左下角，上移并保证在背景图之上 */
+.hero-avatar {
+  position: absolute;
+  bottom: 40px; /* 从底部40px，不再超出背景图 */
+  left: 40px; /* 左侧40px，左下角位置 */
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 6px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 3; /* 头像层级3，确保在背景图之上 */
+}
+.avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 保证头像完整展示 */
+}
+/* 昵称信息调整：跟随头像右侧 */
+.hero-info {
+  position: absolute;
+  bottom: 70px; /* 与头像垂直居中对齐 */
+  left: 180px; /* 头像右侧20px */
+  z-index: 3; /* 信息层级3，确保在背景图之上 */
+}
+.nickname {
+  font-size: 32px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 8px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.gender-tag {
+  display: inline-block;
+  padding: 4px 16px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  backdrop-filter: blur(4px);
+}
+.tag-text {
+  font-size: 14px;
+  color: #ffffff;
+  font-weight: 500;
 }
 
-/* 个人信息卡片样式 */
-.main-card {
+/* 内容容器（统一间距） */
+.content-container {
+  max-width: 1200px;
+  margin: 0 auto 40px; /* 移除顶部margin，因为hero已加底部间距 */
+  padding: 0 24px;
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-.info-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.avatar-wrapper {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
+/* 通用卡片样式 */
+.profile-card {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   overflow: hidden;
-  border: 3px solid #f5f5f5;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-
-.avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.profile-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
 }
-
-.user-basic-info {
-  flex: 1;
-}
-
-.username {
-  font-size: 20px;
-  font-weight: 600;
-  color: #1f2937;
-  margin: 0 0 8px 0;
-}
-
-.user-email {
-  font-size: 14px;
-  color: #6b7280;
-  margin: 0;
-}
-
-.info-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.info-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.info-label {
-  font-size: 14px;
-  color: #4b5563;
-  font-weight: 500;
-  min-width: 80px;
-}
-
-.info-value {
-  font-size: 14px;
-  color: #1f2937;
-  flex: 1;
-}
-
-.bio-value {
-  line-height: 1.5;
-  word-break: break-all;
-}
-
-/* 密码修改卡片样式 */
-.password-card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
 .card-header {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #f1f5f9;
 }
-
 .card-title {
   font-size: 18px;
   font-weight: 600;
-  color: #1f2937;
-  margin: 0;
+  color: #1e293b;
+}
+.card-body {
+  padding: 24px;
 }
 
-.card-divider {
-  height: 2px;
-  width: 40px;
-  background-color: #165dff;
-  border-radius: 1px;
+/* 个人简介卡片 */
+.intro-card .card-body {
+  padding: 32px 24px;
+}
+.intro-content {
+  font-size: 16px;
+  line-height: 1.8;
+  color: #475569;
+  white-space: pre-line;
 }
 
-/* 表单样式优化 */
+/* 基础信息卡片 - 仅展示昵称和性别（移除图片链接） */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item-label {
+  font-size: 14px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+.item-value {
+  font-size: 16px;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+/* 密码修改卡片 */
 .password-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
-
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
-.form-row {
-  display: flex;
-  gap: 20px;
-}
-
-@media (max-width: 768px) {
-  .form-row {
-    flex-direction: column;
-    gap: 20px;
-  }
-}
-
-.form-label {
+.form-group label {
   font-size: 14px;
+  color: #475569;
   font-weight: 500;
-  color: #4b5563;
 }
-
 .form-input {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1px solid #e5e7eb;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 14px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-size: 15px;
+  transition: border-color 0.2s ease;
 }
-
 .form-input:focus {
   outline: none;
-  border-color: #165dff;
-  box-shadow: 0 0 0 4px rgba(22, 93, 255, 0.1);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
-
-.form-hint {
-  font-size: 12px;
-  margin: 0;
-}
-
-/* 按钮样式优化 */
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
-}
-
-.btn-primary {
-  padding: 12px 24px;
-  background-color: #165dff;
-  color: white;
+.submit-btn {
+  padding: 14px 0;
+  background: #3b82f6;
+  color: #ffffff;
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   transition: background-color 0.2s ease;
+  margin-top: 8px;
 }
-
-.btn-primary:hover {
-  background-color: #0e42d2;
-}
-
-.btn-primary:disabled {
-  background-color: #85a5ff;
+.submit-btn:disabled {
+  background: #93c5fd;
   cursor: not-allowed;
 }
-
-/* 提示信息样式优化 */
-.forbidden-tip, .success-tip {
-  padding: 16px;
-  border-radius: 8px;
-  margin: 0;
+.submit-btn:hover:not(:disabled) {
+  background: #2563eb;
 }
 
-.forbidden-tip {
-  background-color: #fef2f2;
-  border: 1px solid #fee2e2;
+/* 响应式适配 */
+@media (max-width: 768px) {
+  .profile-hero {
+    height: 320px; /* 移动端背景图高度调整为320px */
+  }
+  .hero-avatar {
+    width: 100px;
+    height: 100px;
+    left: 24px;
+    bottom: 30px;
+  }
+  .hero-info {
+    left: 140px;
+    bottom: 50px;
+  }
+  .nickname {
+    font-size: 24px;
+  }
+  .content-container {
+    padding: 0 16px;
+  }
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+  .card-body {
+    padding: 20px 16px;
+  }
+  .intro-card .card-body {
+    padding: 24px 16px;
+  }
 }
 
-.success-tip {
-  background-color: #f0fdf4;
-  border: 1px solid #dcfce7;
-}
-
-.text-danger {
-  color: #dc2626 !important;
-  margin: 0;
-}
-
-.text-success {
-  color: #059669 !important;
-  margin: 0;
-}
-
-.required {
-  color: #dc2626;
+@media (max-width: 480px) {
+  .profile-hero {
+    height: 280px; /* 小屏背景图高度调整为280px */
+  }
+  .hero-avatar {
+    width: 80px;
+    height: 80px;
+    left: 16px;
+    bottom: 20px;
+  }
+  .hero-info {
+    left: 110px;
+    bottom: 35px;
+  }
+  .nickname {
+    font-size: 20px;
+  }
+  .gender-tag {
+    padding: 2px 12px;
+  }
+  .tag-text {
+    font-size: 12px;
+  }
 }
 </style>
