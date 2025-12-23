@@ -1,0 +1,1 @@
+{"version":3,"file":"fdsafs.js","sources":["E:/HBuilderX.4.85.2025110510/HBuilderX/plugins/uniapp-cli-vite/uniPage:/cGFnZXMvZmRzYWZzL2Zkc2Fmcy52dWU"],"sourcesContent":["import MiniProgramPage from 'F:/test/WebApp/miniprogram/pages/fdsafs/fdsafs.vue'\nwx.createPage(MiniProgramPage)"],"names":[],"mappings":";;;;;;;AACA,GAAG,WAAW,eAAe;"}

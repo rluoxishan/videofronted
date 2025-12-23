@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "",
+  "usingComponents": {
+    "other-information": "../../components/OtherInformation/OtherInformation",
+    "otherwork": "../../components/Otherwork/Otherwork",
+    "navigation-bar": "../../components/navigationBar/navigationBar"
+  }
+}

@@ -1,0 +1,1 @@
+<view class="searchUser"><view class="avatar_content"><image src="{{a}}" class="avatar"/><view class="name_content"><text class="nickname">{{b}}</text><text class="fancount">粉丝数:{{c}}</text></view></view><view class="but"><button bindtap="{{e}}" class="{{['follow', f]}}">{{d}}</button></view></view>

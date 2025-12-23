@@ -1,0 +1,1 @@
+<view class="page-container"><work-detail wx:if="{{a}}" u-i="1faf5df0-0" bind:__l="__l" u-p="{{a}}"></work-detail></view>

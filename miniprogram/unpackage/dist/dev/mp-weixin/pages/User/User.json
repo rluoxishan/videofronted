@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "user-information": "../../components/UserInformation/UserInformation",
+    "feed-card": "../../components/feedCard/feedCard",
+    "like-card": "../../components/likeCard/likeCard",
+    "navigation-bar": "../../components/navigationBar/navigationBar"
+  }
+}

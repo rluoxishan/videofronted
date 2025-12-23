@@ -1,0 +1,88 @@
+{
+  "condition": {
+    "miniprogram": {
+      "list": [
+        {
+          "name": "pages/UserWork/UserWork",
+          "pathName": "pages/UserWork/UserWork",
+          "query": "",
+          "scene": null,
+          "launchMode": "default"
+        },
+        {
+          "name": "pages/SearchIndex/SearchIndex",
+          "pathName": "pages/SearchIndex/SearchIndex",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/OtherIndex/OtherIndex",
+          "pathName": "pages/OtherIndex/OtherIndex",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/Work/Work",
+          "pathName": "pages/Work/Work",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/ChangeUserInformation/ChangeUserInformation",
+          "pathName": "pages/ChangeUserInformation/ChangeUserInformation",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/User/User",
+          "pathName": "pages/User/User",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/SearchIndex/SearchIndex",
+          "pathName": "pages/SearchIndex/SearchIndex",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/ChangeUserInformation/ChangeUserInformation",
+          "pathName": "pages/ChangeUserInformation/ChangeUserInformation",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/UserInfo/UserInfo",
+          "pathName": "pages/UserInfo/UserInfo",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/index/index",
+          "pathName": "pages/index/index",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "pages/PascalCase/PascalCase",
+          "pathName": "pages/PascalCase/PascalCase",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        }
+      ]
+    }
+  },
+  "setting": {
+    "compileHotReLoad": false
+  }
+}

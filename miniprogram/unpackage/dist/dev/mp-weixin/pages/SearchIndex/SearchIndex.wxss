@@ -1,0 +1,79 @@
+
+.page-container {
+		position: relative;
+		width: 100%;
+		height: 100vh;
+		box-sizing: border-box;
+}
+
+	/* 与默认导航栏完全一致的自定义导航栏（返回图标下移5rpx） */
+.custom-navbar {
+		position: fixed;
+		top: env(safe-area-inset-top);
+		left: 0;
+		right: 0;
+		height: 200rpx; /* 与默认导航栏高度一致 */
+		background: #F8F8F8; /* 默认导航栏背景色 */
+		display: flex;
+		align-items: center; /* 图标垂直居中 */
+		padding: 0 30rpx; /* 左右内边距30rpx */
+		z-index: 1000;
+		box-sizing: border-box;
+}
+
+	/* 搜索栏：在自定义导航栏下方 */
+.search-bar-fixed {
+		position: fixed;
+		top: calc(env(safe-area-inset-top) + 44px);
+		margin-top: 100rpx;
+		left: 0;
+		right: 0;
+		z-index: 1000;
+		height: 100rpx;
+		background-color: #fff;
+}
+.searchType-container {
+		display: flex;
+		flex-direction: row;
+		margin-top: -1rpx;
+		justify-content: space-around;
+		align-items: center;
+		padding: 0 20rpx;
+		height: 100rpx;
+		background: #fff;
+}
+.type {
+		width: 160rpx;
+		height: 60rpx;
+		font-size: 28rpx;
+		color: black;
+		padding: 5rpx 10rpx;
+		border-radius: 20rpx;
+		background: #F0F0F0;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+}
+.type.active {
+		color: #fff;
+		background: #07C160;
+}
+.nav-bar-fixed {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		z-index: 100;
+		height: 160rpx;
+		background-color: #fff;
+}
+.content-container {
+		height: calc(100vh - 44px - 100rpx - 160rpx);
+		margin-top: 144px;
+}
+.content-container.scroll-disabled {
+		overflow: hidden !important;
+}
+.content-scroll {
+		height: 100%;
+}

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "",
+  "usingComponents": {
+    "work-detail": "../../components/WorkDetail/WorkDetail"
+  }
+}

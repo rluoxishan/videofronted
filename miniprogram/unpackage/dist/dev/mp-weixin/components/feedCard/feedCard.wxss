@@ -1,0 +1,149 @@
+/**
+ * 这里是uni-app内置的常用样式变量
+ *
+ * uni-app 官方扩展插件及插件市场（https://ext.dcloud.net.cn）上很多三方插件均使用了这些样式变量
+ * 如果你是插件开发者，建议你使用scss预处理，并在插件代码中直接使用这些变量（无需 import 这个文件），方便用户通过搭积木的方式开发整体风格一致的App
+ *
+ */
+/**
+ * 如果你是App开发者（插件使用者），你可以通过修改这些变量来定制自己的插件主题，实现自定义主题功能
+ *
+ * 如果你的项目同样使用了scss预处理，你也可以直接在你的 scss 代码中使用如下变量，同时无需 import 这个文件
+ */
+/* 颜色变量 */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+.feed-card.data-v-31ece702 {
+  background-color: #fff;
+  border-radius: 8rpx;
+  padding: 40rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+}
+.row-layout.data-v-31ece702 {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+}
+
+/* 左侧：日期标签 */
+.left-col.data-v-31ece702 {
+  flex-shrink: 0;
+  width: 120rpx;
+}
+.date.data-v-31ece702 {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #000;
+  display: block;
+}
+.tags.data-v-31ece702 {
+  font-size: 24rpx;
+  color: #00cc66;
+  margin-top: 4rpx;
+  display: block;
+}
+
+/* 中间：媒体区域 */
+.media-col.data-v-31ece702 {
+  flex-shrink: 0;
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+
+/* 根据图片数量动态调整容器尺寸 */
+.media-container.data-v-31ece702 {
+  width: 100%;
+  height: 100%;
+}
+
+/* 单图：保持300x300正方形 */
+.single-image.data-v-31ece702 {
+  width: 300rpx;
+  height: 300rpx;
+  object-fit: cover;
+}
+
+/* 四宫格：2x2 正方形，容器300x300 */
+.grid-4.data-v-31ece702 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4rpx;
+  width: 300rpx;
+  height: 300rpx;
+}
+
+/* 5-6张图片：2x3网格，每张图片为正方形 */
+.grid-6.data-v-31ece702 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  /* 3列 */
+  grid-template-rows: repeat(2, 1fr);
+  /* 2行 */
+  gap: 4rpx;
+  width: 300rpx;
+  /* 宽度增加为300rpx的1.5倍，使得每个网格项为正方形 */
+  height: 200rpx;
+  /* 保持300rpx高度 */
+}
+
+/* 7张以上图片：3列网格，高度自适应 */
+.grid-auto.data-v-31ece702 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4rpx;
+  width: 300rpx;
+  height: auto;
+  /* 高度自适应 */
+  grid-auto-rows: 1fr;
+  /* 让每行高度相等 */
+}
+
+/* 网格项图片 */
+.grid-item.data-v-31ece702 {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 为了确保网格项保持正方形，可以使用padding技巧 */
+  aspect-ratio: 1/1;
+  /* 宽高比1:1，确保正方形 */
+}
+
+/* 视频 */
+.media-video.data-v-31ece702 {
+  width: 300rpx;
+  height: 300rpx;
+  border-radius: 8rpx;
+}
+
+/* 右侧文字 */
+.right-col.data-v-31ece702 {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.6;
+}
+.right-col.no-media.data-v-31ece702 {
+  /* 纯文字时，取消最小宽度限制，紧贴左侧 */
+  flex: 1;
+}
+.content-text.data-v-31ece702 {
+  font-size: 30rpx;
+  color: #333;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

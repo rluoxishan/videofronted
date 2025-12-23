@@ -1,0 +1,1 @@
+<view class="Bar"><uni-search-bar wx:if="{{e}}" bindconfirm="{{a}}" bindfocus="{{b}}" bindblur="{{c}}" u-i="08510bf2-0" bind:__l="__l" bindupdateModelValue="{{d}}" u-p="{{e}}"/><view wx:if="{{f}}" class="history-list"><view class="history-title">历史搜索</view><view wx:for="{{g}}" wx:for-item="item" wx:key="b" class="history-item" bindtap="{{item.c}}">{{item.a}}</view></view></view>

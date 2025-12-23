@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "search-bar": "../../components/searchBar/searchBar",
+    "post-card": "../../components/postCard/postCard"
+  }
+}
