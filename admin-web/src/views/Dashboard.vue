@@ -13,7 +13,6 @@
 
     <!-- 数据卡片区域 -->
     <div v-else class="stats-grid">
-      <!-- 原用户数据卡片 - 每个卡片添加不同颜色的左侧边框 -->
       <div class="stat-card" style="border-left: 4px solid #69B1FF;">
         <div class="card-header">
           <h3>总用户数</h3>
@@ -49,7 +48,6 @@
         <p class="card-value">{{ overview.avgPublishCount.toFixed(1) }} 篇/人</p>
       </div>
       
-      <!-- 最高使用标签卡片 - 独立颜色 -->
       <div class="stat-card" style="border-left: 4px solid #F53F3F;">
         <div class="card-header">
           <h3>最高使用标签</h3>
@@ -62,23 +60,22 @@
       </div>
     </div>
 
-    <!-- 图表区域 -->
+    <!-- 图表区域：给左右图表添加独立类名 -->
     <div v-show="!isLoading" class="charts-container">
-      <!-- 标签使用量分布图表（保留） -->
-      <div class="chart-card" v-if="hotTagData.tagList.length > 0">
+      <!-- 左图：添加 left-chart 类名用于左移 -->
+      <div class="chart-card left-chart" v-if="hotTagData.tagList.length > 0">
         <h3>热门标签使用量分布</h3>
         <p class="chart-desc">统计周期内各标签的使用次数排名（条形图）</p>
         <div ref="tagChart" class="chart"></div>
       </div>
       
-      <!-- 用户作品数量区间占比饼图（保留） -->
-      <div class="chart-card" v-if="distributionList.length > 0">
+      <!-- 右图：添加 right-chart 类名用于右移 -->
+      <div class="chart-card right-chart" v-if="distributionList.length > 0">
         <h3>用户作品数量区间占比</h3>
         <p class="chart-desc">各区间用户数占总用户的比例（饼图）</p>
         <div ref="pieChart" class="chart"></div>
       </div>
 
-      <!-- 无数据提示 -->
       <div v-if="distributionList.length === 0 && hotTagData.tagList.length === 0" class="no-chart-data">
         <p>暂无统计数据</p>
       </div>
@@ -91,7 +88,7 @@ import { ref, onMounted, watch } from 'vue';
 // @ts-ignore
 import * as echarts from 'echarts';
 
-// 1. 原用户作品统计接口类型
+// 接口类型定义（保持不变）
 export interface UserWorkRequest {
   code: number;
   data: {
@@ -115,7 +112,6 @@ export interface Overview {
   totalUserCount: number;
 }
 
-// 2. 热门标签接口类型
 export interface HotTagResponse {
   code: number;
   msg: string;
@@ -139,7 +135,7 @@ export interface HotTagResponse {
   timestamp: number;
 }
 
-// 状态管理
+// 状态管理（保持不变）
 const isLoading = ref(true);
 const overview = ref<Overview>({
   activeCreatorCount: 0,
@@ -152,15 +148,14 @@ const overview = ref<Overview>({
 const distributionList = ref<DistributionList[]>([]);
 const hotTagData = ref({
   tagList: [] as HotTagResponse['data']['tagList'],
-  totalTagCount: 0, // 保留字段但不显示
+  totalTagCount: 0,
   topTag: null as HotTagResponse['data']['tagList'][0] | null
 });
 
-// 图表容器
 const pieChart = ref<HTMLElement | null>(null);
 const tagChart = ref<HTMLElement | null>(null);
 
-// 工具函数
+// 工具函数（保持不变）
 const formatNumber = (num: number) => num.toLocaleString();
 const formatRatio = (ratio: number) => `${(ratio * 100).toFixed(2)}%`;
 const getColorByPublishRange = (publishRange: string) => {
@@ -181,16 +176,14 @@ const getTagColor = (index: number) => {
   return colors[index % colors.length];
 };
 
-// 热门标签接口请求
+// 接口请求函数（保持不变）
 const fetchHotTagData = async () => {
   try {
     const token = localStorage.getItem('token') || localStorage.getItem('admin-token');
-    
     if (!token || token.trim() === '' || token === 'null') {
       console.warn('⚠️ 未检测到有效Token，标签接口请求已跳过');
       return;
     }
-
     const requestParams = {
       timeCondition: {
         startTime: "2025-01-01 00:00:00",
@@ -201,7 +194,6 @@ const fetchHotTagData = async () => {
         pageSize: 10
       }
     };
-
     const res = await fetch('/admin/tags/top', {
       method: 'POST',
       headers: {
@@ -212,10 +204,7 @@ const fetchHotTagData = async () => {
       credentials: 'include',
       mode: 'cors'
     });
-
     const data: HotTagResponse = await res.json();
-    console.log('✅ 热门标签接口请求成功：', data);
-
     if (data.code === 200) {
       hotTagData.value.tagList = data.data.tagList;
       hotTagData.value.totalTagCount = data.data.pagination.currentCount;
@@ -226,22 +215,14 @@ const fetchHotTagData = async () => {
   }
 };
 
-// 用户数据请求
 const fetchUserWorkData = async () => {
   try {
     const token = localStorage.getItem('token') || localStorage.getItem('admin-token');
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token && token.trim() !== '' && token !== 'null') {
       headers['Authorization'] = token.trim();
     }
-
-    const res = await fetch('http://localhost:8080/admin/userwork/statistics', {
-      method: 'GET',
-      headers
-    });
-
+    const res = await fetch('http://localhost:8080/admin/userwork/statistics', { method: 'GET', headers });
     const data: UserWorkRequest = await res.json();
     if (data.code === 200) {
       overview.value = data.data.overview;
@@ -257,7 +238,6 @@ const fetchUserWorkData = async () => {
   }
 };
 
-// 同时请求两个接口
 const fetchAllData = async () => {
   try {
     isLoading.value = true;
@@ -267,17 +247,20 @@ const fetchAllData = async () => {
   }
 };
 
-// 渲染函数
+// 渲染函数：调整ECharts grid配置，配合容器margin实现位移
 const renderPieChart = () => {
   if (!pieChart.value || !echarts || distributionList.value.length === 0) return;
   const chart = echarts.init(pieChart.value);
   chart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}：{c}人 ({d}%)' },
+    // 饼图整体右移：调整grid的left和right
+    grid: { left: '15%', right: '5%', top: '5%', bottom: '15%', containLabel: true },
     legend: { orient: 'horizontal', bottom: 0, left: 'center' },
     series: [{
       type: 'pie',
       radius: ['40%', '75%'],
-      center: ['50%', '40%'],
+      // 饼图中心右移
+      center: ['55%', '40%'],
       data: distributionList.value.map(item => ({
         name: item.publishRange,
         value: item.userCount,
@@ -296,7 +279,8 @@ const renderTagChart = () => {
   const sortedTags = [...hotTagData.value.tagList].sort((a, b) => b.useCount - a.useCount);
   chart.setOption({
     tooltip: { trigger: 'axis', formatter: '{b}：{c}次' },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    // 条形图整体左移：调整grid的left和right
+    grid: { left: '5%', right: '15%', top: '5%', bottom: '3%', containLabel: true },
     xAxis: { type: 'value', name: '使用次数', nameTextStyle: { fontSize: 12 } },
     yAxis: { 
       type: 'category', 
@@ -313,9 +297,7 @@ const renderTagChart = () => {
   window.addEventListener('resize', () => chart.resize());
 };
 
-// 初始化
 onMounted(async () => {
-  console.log('【初始化】开始加载数据');
   await fetchAllData();
   watch([distributionList, hotTagData], () => {
     renderPieChart();
@@ -325,15 +307,16 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* 全局布局优化 */
+/* 全局样式（保持不变） */
 .dashboard {
   padding: 24px;
   max-width: 1400px;
   margin: 0 auto;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 
-/* 头部样式 */
 .dashboard-header {
   margin-bottom: 28px;
 }
@@ -351,7 +334,6 @@ onMounted(async () => {
   margin: 0;
 }
 
-/* 加载中样式 */
 .loading {
   display: flex;
   flex-direction: column;
@@ -376,7 +358,6 @@ onMounted(async () => {
   100% { transform: rotate(360deg); }
 }
 
-/* 卡片网格布局 */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -384,13 +365,13 @@ onMounted(async () => {
   margin-bottom: 32px;
 }
 
-/* 卡片样式优化 - 统一样式 */
 .stat-card {
   background: #ffffff;
   padding: 24px;
   border-radius: 12px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   transition: all 0.2s ease;
+  box-sizing: border-box;
 }
 
 .stat-card:hover {
@@ -445,39 +426,40 @@ onMounted(async () => {
   font-weight: 500;
 }
 
-/* 图表容器布局 */
+/* 图表容器核心修改：给左右图表加独立margin实现位移 */
 .charts-container {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
   gap: 24px;
+  align-items: start;
 }
 
-.chart-card {
+/* 左图左移：负margin-left */
+.chart-card.left-chart {
   background: #ffffff;
   padding: 24px;
   border-radius: 12px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  /* 左移10px，可根据需求调整数值 */
+  margin-left: -10px;
 }
 
-.chart-card h3 {
-  font-size: 18px;
-  font-weight: 600;
-  color: #1f2937;
-  margin: 0 0 8px 0;
-}
-
-.chart-desc {
-  font-size: 14px;
-  color: #6b7280;
-  margin: 0 0 20px 0;
+/* 右图右移：负margin-right */
+.chart-card.right-chart {
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  /* 右移10px，可根据需求调整数值 */
+  margin-right: -10px;
 }
 
 .chart {
   width: 100%;
   height: 400px;
+  box-sizing: border-box;
 }
 
-/* 无数据提示 */
 .no-chart-data {
   text-align: center;
   padding: 100px 0;
@@ -488,10 +470,15 @@ onMounted(async () => {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-/* 响应式适配 */
+/* 响应式适配：小屏幕取消位移，避免溢出 */
 @media (max-width: 1200px) {
   .charts-container {
     grid-template-columns: 1fr;
+  }
+  .chart-card.left-chart,
+  .chart-card.right-chart {
+    margin-left: 0;
+    margin-right: 0;
   }
 }
 
@@ -499,16 +486,13 @@ onMounted(async () => {
   .dashboard {
     padding: 16px;
   }
-  
   .stats-grid {
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  
   .card-value {
     font-size: 24px;
   }
-  
   .chart {
     height: 300px;
   }

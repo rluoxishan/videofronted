@@ -1,33 +1,60 @@
 <template>
   <div class="login-container">
-    <!-- 新增：管理员登录系统标题 -->
-    <div class="login-title-wrapper">
-      <h1 class="main-title">管理员登录系统</h1>
-      <p class="sub-title">仅管理员账号可登录后台管理系统</p>
-    </div>
-
-    <el-form ref="form" :model="loginForm" :rules="loginRules" label-width="80px">
-      <!-- 移除身份选择框，默认以管理员身份登录 -->
+    <!-- 登录卡片 -->
+    <div class="login-card">
+      <h1 class="login-title">管理员登录</h1>
       
-      <el-form-item label="手机号" prop="phone">
-        <el-input v-model="loginForm.phone" placeholder="请输入管理员手机号"></el-input>
-      </el-form-item>
-      <el-form-item label="密码" prop="password">
-        <el-input type="password" v-model="loginForm.password" placeholder="请输入管理员密码"></el-input>
-      </el-form-item>
-      <el-form-item>
-        <el-button 
-          type="primary" 
-          @click="handleLogin" 
-          :loading="loading"
-          :disabled="!loginForm.phone || !loginForm.password"
-          class="login-btn"
-        >
-          管理员登录
-        </el-button>
-      </el-form-item>
-      <div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
-    </el-form>
+      <!-- 登录表单 -->
+      <el-form 
+        ref="form" 
+        :model="loginForm" 
+        :rules="loginRules" 
+        label-width="0"
+        class="login-form"
+      >
+        <!-- 手机号输入框 -->
+        <el-form-item prop="phone">
+          <el-input 
+            v-model="loginForm.phone" 
+            placeholder="请输入管理员手机号"
+            prefix-icon="el-icon-user"
+            size="large"
+            class="form-input"
+          ></el-input>
+        </el-form-item>
+        
+        <!-- 密码输入框 -->
+        <el-form-item prop="password">
+          <el-input 
+            type="password" 
+            v-model="loginForm.password" 
+            placeholder="请输入管理员密码"
+            prefix-icon="el-icon-lock"
+            size="large"
+            class="form-input"
+          ></el-input>
+        </el-form-item>
+        
+        <!-- 登录按钮 -->
+        <el-form-item>
+          <el-button 
+            type="primary" 
+            @click="handleLogin" 
+            :loading="loading"
+            :disabled="!loginForm.phone || !loginForm.password"
+            class="login-btn"
+            size="large"
+          >
+            登录
+          </el-button>
+        </el-form-item>
+        
+        <!-- 错误提示 -->
+        <div v-if="errorMessage" class="error-message">
+          <i class="el-icon-warning"></i> {{ errorMessage }}
+        </div>
+      </el-form>
+    </div>
   </div>
 </template>
 
@@ -38,13 +65,13 @@ import { ElMessage, ElLoading } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import CryptoJS from 'crypto-js';
 
-// ========== MD5加密函数（和后端盐值保持一致） ==========
+// MD5加密函数
 const encryptPassword = (password: string): string => {
   const SALT = 'admin-system-2025-salt'; 
-  return CryptoJS.MD5(password).toString(); // 密码+盐值加密更安全
+  return CryptoJS.MD5(password).toString();
 };
 
-// 类型定义：强化后端返回的用户身份字段
+// 类型定义
 interface LoginResponse {
   code: number;
   data: { 
@@ -52,25 +79,25 @@ interface LoginResponse {
     userInfo: {
       id: number;
       phone: string;
-      userType: string; // 后端返回的真实用户身份（user/admin）
+      userType: string;
       username: string;
     } 
   };
   message: string;
 }
 
-// 表单相关：默认userType为admin，移除身份选择
+// 表单相关
 const form = ref<FormInstance | null>(null);
 const loginForm = ref({ 
   phone: '', 
   password: '', 
-  userType: 'admin' // 固定为管理员身份，无需用户选择
+  userType: 'admin' 
 });
 const errorMessage = ref('');
 const loading = ref(false);
 const router = useRouter();
 
-// 表单验证规则：移除userType验证，强化管理员文案
+// 表单验证规则
 const loginRules = ref<FormRules>({
   phone: [
     { required: true, message: '请输入管理员手机号', trigger: 'blur' },
@@ -82,139 +109,160 @@ const loginRules = ref<FormRules>({
   ]
 });
 
-// 核心登录逻辑：默认管理员身份，校验后端真实身份
+// 登录逻辑
 const handleLogin = async () => {
   if (!form.value) return;
 
   let loadingInstance: ReturnType<typeof ElLoading.service> | null = null;
   try {
-    // 1. 前端表单验证
     const valid = await form.value.validate();
     if (!valid) return;
 
-    // 2. 强制固定为管理员身份（防止篡改）
     loginForm.value.userType = 'admin';
-
-    // 3. 显示加载状态
     loading.value = true;
-    loadingInstance = ElLoading.service({ text: '管理员身份验证中...' });
+    loadingInstance = ElLoading.service({ text: '登录验证中...' });
 
-    // 4. 密码加密
     const encryptedPwd = encryptPassword(loginForm.value.password);
-
-    // 5. 发送登录请求（固定传递admin身份）
     const response = await fetch('/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         phone: loginForm.value.phone,
         password: encryptedPwd,
-        user_type: loginForm.value.userType // 固定为admin
+        user_type: loginForm.value.userType
       })
     });
 
-    // 6. 解析响应
     const result: LoginResponse = await response.json();
     loading.value = false;
     loadingInstance?.close();
 
-    // 7. 核心：校验后端返回的真实用户身份
     if (response.ok) {
-      // 7.1 登录成功，但校验真实身份
       if (result.code === 200) {
-        const realUserType = result.data.userInfo.userType; // 后端返回的真实身份
-
-        // 场景1：真实身份不是管理员 → 拒绝登录，提示无权限
+        const realUserType = result.data.userInfo.userType;
         if (realUserType !== 'admin') {
-          errorMessage.value = '权限不足：该账号为普通用户，无管理员登录权限！';
+          errorMessage.value = '权限不足：该账号无管理员登录权限！';
           ElMessage.error(errorMessage.value);
-          // 清除可能存储的临时信息
           localStorage.removeItem('token');
           localStorage.removeItem('userInfo');
-          return; // 终止登录流程，不跳转
+          return;
         }
 
-        // 场景2：真实身份是管理员 → 正常登录
-        ElMessage.success('管理员登录成功，欢迎进入后台系统');
-        // 存储用户信息（含真实身份）
+        ElMessage.success('登录成功');
         localStorage.setItem('token', result.data.token);
         localStorage.setItem('userInfo', JSON.stringify(result.data.userInfo));
-        
-        // 跳转到管理员后台首页
         router.push('/data-overview');
       } else {
-        // 登录失败（账号密码错误等）
-        errorMessage.value = result.message || '管理员登录失败，请检查账号密码';
+        errorMessage.value = result.message || '登录失败，请检查账号密码';
       }
     } else {
-      // 请求失败（网络/服务器错误）
-      errorMessage.value = '登录请求失败，请联系系统管理员';
+      errorMessage.value = '登录请求失败，请联系管理员';
     }
   } catch (err) {
-    // 异常处理
     loading.value = false;
     loadingInstance?.close();
-    errorMessage.value = '网络错误，请检查后端服务是否正常';
-    console.error('管理员登录异常：', err);
+    errorMessage.value = '网络错误，请检查后端服务';
+    console.error('登录异常：', err);
   }
 };
 
-// 页面初始化：清空错误，确保userType固定为admin
+// 初始化
 onMounted(() => { 
   errorMessage.value = '';
-  loginForm.value.userType = 'admin'; // 强制初始化，防止意外修改
+  loginForm.value.userType = 'admin';
 });
 </script>
 
 <style scoped>
+/* 全局容器 */
 .login-container {
-  width: 380px;
-  margin: 120px auto;
-  padding: 30px;
-  border: 1px solid #e5e7eb;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f7fa;
+  padding: 20px;
+}
+
+/* 登录卡片 - 放大尺寸 */
+.login-card {
+  width: 500px; /* 加宽卡片 */
+  padding: 50px 60px; /* 增大内边距 */
+  background-color: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-  background-color: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
 
-/* 新增：标题样式 */
-.login-title-wrapper {
-  text-align: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.main-title {
-  font-size: 24px;
+/* 标题样式 - 放大字体 */
+.login-title {
+  font-size: 32px; /* 放大标题 */
   font-weight: 600;
-  color: #1f2937;
-  margin: 0 0 8px 0;
+  color: #333;
+  text-align: center;
+  margin: 0 0 40px 0; /* 增大间距 */
 }
 
-.sub-title {
-  font-size: 14px;
-  color: #6b7280;
-  margin: 0;
+/* 表单样式 */
+.login-form {
+  width: 100%;
 }
 
-/* 登录按钮样式优化 */
+/* 输入框 - 放大尺寸 */
+.form-input {
+  height: 60px; /* 加高输入框 */
+  font-size: 18px; /* 放大输入字体 */
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+/* 登录按钮 - 放大尺寸 */
 .login-btn {
   width: 100%;
-  height: 48px;
-  font-size: 16px;
+  height: 60px; /* 加高按钮 */
+  font-size: 18px; /* 放大按钮字体 */
+  border-radius: 8px;
+  background-color: #409eff;
+  border: none;
 }
 
+/* 错误提示 */
 .error-message {
-  color: #ef4444;
-  margin-top: 12px;
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  color: #f56c6c;
+  font-size: 16px;
   text-align: center;
-  font-size: 14px;
-  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* 表单项间距优化 */
+.error-message i {
+  margin-right: 8px;
+  font-size: 18px;
+}
+
+/* 表单项间距 */
 .el-form-item {
-  margin-bottom: 20px;
+  margin-bottom: 25px; /* 增大表单项间距 */
+}
+
+/* 响应式适配 - 大屏保持大尺寸，小屏自适应 */
+@media (max-width: 540px) {
+  .login-card {
+    width: 100%;
+    padding: 40px 30px;
+  }
+  
+  .login-title {
+    font-size: 28px;
+  }
+  
+  .form-input, .login-btn {
+    height: 54px;
+    font-size: 16px;
+  }
 }
 </style>
