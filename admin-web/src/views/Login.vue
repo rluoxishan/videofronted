@@ -4,31 +4,31 @@
     <div class="login-card">
       <h1 class="login-title">管理员登录</h1>
       
-      <!-- 登录表单 -->
+      <!-- 登录表单：修改 label-width 为 100px（适配标签宽度） -->
       <el-form 
         ref="form" 
         :model="loginForm" 
         :rules="loginRules" 
-        label-width="0"
+        label-width="100px"  
         class="login-form"
       >
-        <!-- 手机号输入框 -->
-        <el-form-item prop="phone">
+        <!-- 手机号输入框：添加 label 提示文字 -->
+        <el-form-item prop="phone" label="手机号：">
           <el-input 
             v-model="loginForm.phone" 
-            placeholder="请输入管理员手机号"
+            placeholder="请输入手机号" 
             prefix-icon="el-icon-user"
             size="large"
             class="form-input"
           ></el-input>
         </el-form-item>
         
-        <!-- 密码输入框 -->
-        <el-form-item prop="password">
+        <!-- 密码输入框：添加 label 提示文字 -->
+        <el-form-item prop="password" label="密码：">
           <el-input 
             type="password" 
             v-model="loginForm.password" 
-            placeholder="请输入管理员密码"
+            placeholder="请输入密码"  
             prefix-icon="el-icon-lock"
             size="large"
             class="form-input"
@@ -36,7 +36,7 @@
         </el-form-item>
         
         <!-- 登录按钮 -->
-        <el-form-item>
+        <el-form-item label-width="0">  <!-- 按钮项隐藏标签宽度 -->
           <el-button 
             type="primary" 
             @click="handleLogin" 
@@ -249,6 +249,13 @@ onMounted(() => {
   margin-bottom: 25px; /* 增大表单项间距 */
 }
 
+/* 表单标签样式（可选：自定义标签字体） */
+:deep(.el-form-item__label) {
+  font-size: 18px; /* 标签字体大小 */
+  color: #333;     /* 标签颜色 */
+  font-weight: 500;
+}
+
 /* 响应式适配 - 大屏保持大尺寸，小屏自适应 */
 @media (max-width: 540px) {
   .login-card {
@@ -262,6 +269,11 @@ onMounted(() => {
   
   .form-input, .login-btn {
     height: 54px;
+    font-size: 16px;
+  }
+
+  /* 小屏适配标签宽度 */
+  :deep(.el-form-item__label) {
     font-size: 16px;
   }
 }
